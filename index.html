@@ -678,6 +678,8 @@ body.mapfs #topbar .tb-directive{padding-top:6px;padding-bottom:6px}
 .net-badge{flex:0 0 100%;margin:0;font:600 13px var(--font-display);background:var(--yellow);color:var(--ink);border:var(--border);border-radius:999px;padding:4px 12px;box-shadow:0 3px 0 var(--ink);cursor:pointer;white-space:nowrap}
 .tb-directive:has(.net-badge:not([hidden])){flex-wrap:wrap}
 .net-badge b{font-size:15px;letter-spacing:.12em;margin-left:4px}
+.terr.remote-sel .edge{stroke:var(--rc,#fff);stroke-width:6;stroke-dasharray:10 6}
+.token.remote-sel .tok-disc{box-shadow:0 0 0 4px var(--rc,#fff),0 0 0 7px var(--ink);transform:scale(1.15)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -1102,7 +1104,7 @@ function attack(a,b,na,nd){
     pairs.push({a:A[i],d:D[i],atkWins});
   }
   G.armies[a]-=la; G.armies[b]-=ld;
-  const res={A,D,pairs,la,ld,conquered:false,eliminated:null,from:a,to:b};
+  const res={A,D,pairs,la,ld,conquered:false,eliminated:null,from:a,to:b,seq:(G.rollSeq=(G.rollSeq||0)+1),bot:!!cur().bot};
   G.lastRes=res;
   const def=G.owner[b];
   log(`${T[a].name} contro ${T[b].name}: [${A.join(',')}] vs [${D.join(',')}] (A -${la}, D -${ld})`);
@@ -1702,11 +1704,11 @@ function schedule(){
   timer=setTimeout(()=>{
     timer=null; const prev=G.turn, a=botStep();
     if(a&&a.type==='attack'){
-      ui.sel=a.a; ui.target=a.b;
+      ui.sel=a.a; ui.target=a.b; netBotUi(a.a,a.b,3);
       if(a.r.la>0) spawnFloat(a.a,'-'+a.r.la,'#ff948a');
       if(a.r.ld>0) spawnFloat(a.b,'-'+a.r.ld,'#9ec5ff');
     }else if(a&&a.type==='place'){
-      ui.sel=a.id; ui.target=null; spawnFloat(a.id,'+'+a.k,'#7de0a6');
+      ui.sel=a.id; ui.target=null; netBotUi(a.id,null,0); spawnFloat(a.id,'+'+a.k,'#7de0a6');
     }
     if(G.turn!==prev||G.winner!==null) afterTurnChange(prev,null);
     else{commit();schedule();}
@@ -1722,6 +1724,8 @@ function viewer(){
 function render(){
   if(!G) return;
   const p=G.turn, act=interactive(), mine=owned(p);
+  const rs=remoteView();
+  $('game').style.setProperty('--rc',(COLORS.find(c=>c.id===cur().color)||COLORS[0]).hex);
   const totA=mine.reduce((s,t)=>s+G.armies[t],0);
   $('game').className='ph-'+(G.pending?'transfer':G.phase);
 
@@ -1771,6 +1775,7 @@ function render(){
   }else if(G.phase==='move'){
     msg=ui.sel?'Tocca il territorio di destinazione':'Uno spostamento strategico finale, oppure passa il turno';
   }
+  if(rs){const rm=remoteMsg(rs);if(rm)msg=rm;}
   $('msg').textContent=msg;
   $('reinfPill').textContent=pill; $('reinfPill').hidden=!pill;
 
@@ -1807,9 +1812,11 @@ function render(){
     g.classList.toggle('hot-atk',hotAtk.has(id));
     g.classList.toggle('hot-move',hotMove.has(id));
     g.classList.toggle('selected',ui.sel===id||ui.target===id);
+    g.classList.toggle('remote-sel',!!rs&&(rs.sel===id||rs.target===id));
     const disc=tok.querySelector('.tok-disc');
     disc.textContent=G.armies[id]; disc.style.background=col.hex; disc.style.color=col.ink;
     tok.classList.toggle('selected',ui.sel===id||ui.target===id);
+    tok.classList.toggle('remote-sel',!!rs&&(rs.sel===id||rs.target===id));
     tok.classList.toggle('hot-atk',hotAtk.has(id));
     tok.classList.toggle('hot-move',hotMove.has(id));
     tok.classList.toggle('hot-reinf',(G.phase==='reinforce'||G.phase==='setup')&&canTap.has(id));
@@ -1823,8 +1830,9 @@ function render(){
 
   // Arco tattico
   const arc=$('tactical-arc'); arc.innerHTML='';
-  if(ui.sel&&ui.target&&Math.abs(ANCHOR[ui.sel][0]-ANCHOR[ui.target][0])<700){
-    const p1=ANCHOR[ui.sel], p2=ANCHOR[ui.target], mx=(p1[0]+p2[0])/2, my=(p1[1]+p2[1])/2-24;
+  const aS=ui.sel&&ui.target?ui.sel:(rs&&rs.target!=null?rs.sel:null), aT=ui.sel&&ui.target?ui.target:(rs&&rs.target!=null?rs.target:null);
+  if(aS!=null&&aT!=null&&Math.abs(ANCHOR[aS][0]-ANCHOR[aT][0])<700){
+    const p1=ANCHOR[aS], p2=ANCHOR[aT], mx=(p1[0]+p2[0])/2, my=(p1[1]+p2[1])/2-24;
     const cls=G.phase==='move'?'arc-move':'arc-atk';
     arc.innerHTML=`<path d="M${p1[0]},${p1[1]} Q${mx},${my} ${p2[0]},${p2[1]}" class="arc-line ${cls}"/>`;
   }
@@ -1833,6 +1841,7 @@ function render(){
   renderDrawer();
   renderSheet(act);
   renderCover();
+  netSyncUi();
 }
 
 function btn(a,label,cls='',dis=false){return `<button data-a="${a}" class="${cls}" ${dis?'disabled':''}>${label}</button>`;}
@@ -1976,6 +1985,20 @@ function renderSheet(act){
     <div class="qnums">${btn('mq:1','Min (1)','ghost sm')}${btn('mq:'+mid,'Metà ('+mid+')','ghost sm')}${btn('mq:'+max,'Max ('+max+')','ghost sm')}</div>
     <div class="btns">${btn('domove','Sposta e chiudi turno','sky')}</div>`;
   }
+  if(!h){
+    const rv=remoteView();
+    if(rv&&rv.target!=null&&G.phase==='attack'){
+      const dp=G.players[G.owner[rv.target]];
+      s.className='atk-sheet';
+      h=`<div class="sheet-head"><h3 class="sheet-title">${ico('swords')} ${esc(cur().name)} attacca</h3></div>
+      <div class="vs-grid">
+        <div class="fighter atk"><span class="crest crest-sm">${crestSvg(cur().color)}</span><span class="t-nm">${esc(T[rv.sel].name)}</span><span class="t-cnt">${G.armies[rv.sel]}</span></div>
+        <span class="vs-mid">VS</span>
+        <div class="fighter def"><span class="crest crest-sm">${crestSvg(dp.color,!!dp.bot)}</span><span class="t-nm">${esc(T[rv.target].name)}</span><span class="t-cnt">${G.armies[rv.target]}</span></div>
+      </div>
+      <p class="tiny" style="text-align:center;margin:4px 0 0">Dadi rossi: ${rv.atkN||1} · in attesa del lancio…</p>`;
+    }
+  }
   s.innerHTML=h; s.hidden=!h;
 }
 
@@ -2039,31 +2062,33 @@ function doRoll(){
   if(!ui.sel||!ui.target||ui.rolling) return;
   const r=attack(ui.sel,ui.target,ui.atkN,ui.defN||3); if(!r) return;
   SFX.dice(); ui.rolling=true; ui.last=r; ui.xferN=null;
+  if(netOn()) NET.seenSeq=r.seq;
   ui.rollAnim={faces:r.pairs.map(()=>[1,1]),revealed:0};
   commit();
   animateRoll(r);
 }
 function animateRoll(r){
   const n=r.pairs.length, SPIN=1100, STEP=700, rnd=()=>1+Math.floor(Math.random()*6);
-  const refresh=()=>{if(ui.rollAnim)renderSheet(false);};
+  const tk=ui.rollTok=(ui.rollTok||0)+1, live=()=>ui.rollTok===tk&&ui.rollAnim;
+  const refresh=()=>{if(live())renderSheet(false);};
   const spin=setInterval(()=>{
-    if(!ui.rollAnim){clearInterval(spin);return;}
+    if(!live()){clearInterval(spin);return;}
     ui.rollAnim.faces=ui.rollAnim.faces.map((f,i)=>i<ui.rollAnim.revealed?f:[rnd(),rnd()]);
     refresh();
   },90);
   r.pairs.forEach((p,i)=>setTimeout(()=>{
-    if(!ui.rollAnim) return;
+    if(!live()) return;
     ui.rollAnim.faces[i]=[p.a,p.d]; ui.rollAnim.revealed=i+1;
     SFX.dice(); refresh();
     if(i===n-1) clearInterval(spin);
   },SPIN+i*STEP));
   setTimeout(()=>{
     clearInterval(spin);
-    if(!ui.rollAnim) return;
+    if(ui.rollTok!==tk) return;
     ui.rollAnim=null; ui.rolling=false;
-    if(r.la>0) spawnFloat(ui.sel,'-'+r.la,'#ff948a');
-    if(r.ld>0) spawnFloat(ui.target,'-'+r.ld,'#9ec5ff');
-    if(r.conquered){SFX.win();toast(`${T[ui.target].name} conquistato.`);}
+    if(r.la>0) spawnFloat(r.from,'-'+r.la,'#ff948a');
+    if(r.ld>0) spawnFloat(r.to,'-'+r.ld,'#9ec5ff');
+    if(r.conquered){SFX.win();toast(`${T[r.to].name} conquistato.`);}
     render();
   },SPIN+n*STEP+450);
 }
@@ -2284,7 +2309,7 @@ const NET_CHARS='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const ROOM_KEY='risiko-aaa-room-v1';
 const netOn=()=>!!NET.role;
 function netCode(){let s='';for(let i=0;i<5;i++)s+=NET_CHARS[Math.floor(Math.random()*NET_CHARS.length)];return s;}
-function netReset(){Object.assign(NET,{role:null,peer:null,id:null,host:null,conns:[],slots:[],seat:null,code:null,started:false,showLobby:false,leaving:false});}
+function netReset(){Object.assign(NET,{role:null,peer:null,id:null,host:null,conns:[],slots:[],seat:null,code:null,started:false,showLobby:false,leaving:false,remoteUi:null,seenSeq:null,lastUiKey:null});}
 function netErr(e){
   const m={'peer-unavailable':'Stanza non trovata: controlla il codice','unavailable-id':'Codice già in uso: riprova tra qualche secondo','network':'Problema di rete: controlla la connessione','browser-incompatible':'Browser non compatibile con il gioco online'};
   toast(m[e.type]||('Errore di connessione ('+e.type+')'));
@@ -2357,6 +2382,12 @@ function netHostData(conn,m){
   if(m.t==='claim') hostClaim(m.i,conn.peer,String(m.name||'Ospite').trim().slice(0,16)||'Ospite');
   else if(m.t==='free') hostFree(conn.peer,false);
   else if(m.t==='state') netAcceptState(conn,m.G);
+  else if(m.t==='ui'){
+    if(!G||m.from!==G.turn) return;
+    NET.remoteUi=m;
+    NET.conns.forEach(c=>{if(c.open&&c.peer!==conn.peer)c.send(m);});
+    if(!$('game').hidden) render();
+  }
   else if(m.t==='leave'){
     const idx=G?G.players.findIndex(p=>p.peer===conn.peer):-1;
     if(idx>=0) netAbandonIdx(idx);
@@ -2483,6 +2514,7 @@ function netClientData(m){
     G=m.G; openGame(); toast('Sei '+G.players[NET.seat].name);
   }
   else if(m.t==='state') netReceive(m.G);
+  else if(m.t==='ui') applyUi(m);
 }
 function netClaim(i){
   if(NET.role==='host') hostClaim(i,NET.id,NET.name);
@@ -2511,6 +2543,40 @@ function netExit(cb){
   }
   netLeave(true); cb&&cb();
 }
+/* ---- SELEZIONE IN DIRETTA: cosa sta facendo chi gioca, visibile a tutti ---- */
+function netSyncUi(){
+  if(!netOn()||!NET.started||!G||G.winner!==null||NET.seat===null||G.turn!==NET.seat||cur().bot) return;
+  const m={t:'ui',from:G.turn,sel:ui.sel??null,target:ui.target??null,atkN:ui.atkN??null};
+  const key=JSON.stringify(m); if(key===NET.lastUiKey) return; NET.lastUiKey=key;
+  if(NET.role==='host'){NET.remoteUi=m;netSendAll(m);}
+  else if(NET.host&&NET.host.open) NET.host.send(m);
+}
+function netBotUi(sel,target,atkN){
+  if(!netOn()||NET.role!=='host'||!G) return;
+  const m={t:'ui',from:G.turn,sel,target,atkN};
+  NET.remoteUi=m; netSendAll(m);
+}
+function applyUi(m){
+  if(!G||m.from!==G.turn) return;
+  NET.remoteUi=m;
+  if(!$('game').hidden) render();
+}
+/* selezione altrui da mostrare (solo mentre gioca un altro) */
+function remoteView(){
+  if(!netOn()||!G||G.winner!==null||!NET.remoteUi) return null;
+  if(NET.remoteUi.from!==G.turn) return null;
+  if(!cur().bot&&NET.seat===G.turn) return null;
+  return NET.remoteUi;
+}
+function remoteMsg(rs){
+  const nm=cur().name;
+  if(G.phase==='attack'&&rs.target!=null) return `${nm} attacca ${T[rs.target].name} da ${T[rs.sel].name}: ${G.armies[rs.sel]} armate, ${rs.atkN||1} dadi rossi.`;
+  if(G.phase==='attack'&&rs.sel!=null) return `${nm} ha selezionato ${T[rs.sel].name} (${G.armies[rs.sel]} armate).`;
+  if(G.phase==='move'&&rs.target!=null) return `${nm} sposta truppe da ${T[rs.sel].name} verso ${T[rs.target].name}.`;
+  if(G.phase==='reinforce'&&rs.sel!=null) return `${nm} piazza armate su ${T[rs.sel].name}.`;
+  return null;
+}
+
 /* ---- STATO CONDIVISO ---- */
 function netSendAll(msg){NET.conns.forEach(c=>{if(c.open)c.send(msg);});}
 function netPush(){
@@ -2522,6 +2588,14 @@ function netReceive(g){
   const prevTurn=G?G.turn:-1;
   G=g;
   if(G.turn!==prevTurn) resetUi();
+  const lr=G.lastRes;
+  if(lr&&lr.seq){
+    if(NET.seenSeq==null) NET.seenSeq=lr.seq;
+    else if(lr.seq!==NET.seenSeq){
+      NET.seenSeq=lr.seq;
+      if(!lr.bot){ui.last=lr;ui.rolling=true;ui.rollAnim={faces:lr.pairs.map(()=>[1,1]),revealed:0};animateRoll(lr);}
+    }
+  }
   if(!$('game').hidden) render();
   if(NET.role==='host'){schedule();saveRoom();}
 }
