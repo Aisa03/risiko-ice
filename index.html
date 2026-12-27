@@ -574,7 +574,7 @@ input[type=range]{width:100%;height:34px;accent-color:var(--purple);cursor:point
 .btns button{flex:1 1 0;min-width:0;white-space:nowrap;font-size:14px;padding:4px 8px;min-height:42px}
 .fighter .t-nm{font-size:12.5px}
 .vs-mid{font-size:15px}
-@media (max-width:640px){
+@media (max-width:640px), (max-height:820px){
   #sheet.atk-sheet{padding:10px 12px 12px}
   #sheet.atk-sheet .sheet-title{font-size:17px}
   #sheet.atk-sheet .sheet-head{margin-bottom:4px}
@@ -596,7 +596,7 @@ input[type=range]{width:100%;height:34px;accent-color:var(--purple);cursor:point
 }
 /* altezza fissa del box dadi: la scheda non cambia dimensione al lancio */
 #sheet.atk-sheet .dice-box{height:138px;min-height:0;overflow:hidden;align-content:center}
-@media (max-width:640px){
+@media (max-width:640px), (max-height:820px){
   #sheet.atk-sheet .dice-box{height:100px}
 }
 /* coppia dadi: rosso e blu affiancati, etichetta sotto (griglia esplicita) */
@@ -952,7 +952,7 @@ const T={};
 
 const IDS=Object.keys(T);
 const ADJ=Object.fromEntries(IDS.map(i=>[i,[]]));
-'alaska:nwt,alberta,kam|nwt:alberta,ontario,groen|groen:ontario,quebec,isl|alberta:ontario,usaw|ontario:quebec,usaw,usae|quebec:usae|usaw:usae,camer|usae:camer|camer:vene|vene:peru,bras|peru:bras,arg|bras:arg,afn|isl:gb,scand|gb:scand,eun,euw|scand:eun,ucr|eun:euw,eus,ucr|euw:eus,afn|eus:ucr,afn,egi,mo|ucr:urali,afg,mo|afn:egi,afe,congo|egi:afe,mo|afe:congo,afs,mad,mo|congo:afs|afs:mad|urali:sib,cina,afg|sib:jac,cita,mong,cina|jac:cita,kam|cita:kam,mong|kam:mong,giap|giap:mong|mong:cina|cina:afg,india,siam|afg:india,mo|mo:india|india:siam|siam:indo|indo:ng,auw|ng:auw,aue|auw:aue'
+'alaska:nwt,alberta,kam|nwt:alberta,ontario,groen|groen:ontario,quebec,isl|alberta:ontario,usaw|ontario:quebec,usaw,usae|quebec:usae|usaw:usae,camer|usae:camer|camer:vene|vene:peru,bras|peru:bras,arg|bras:arg,afn|isl:gb,scand|gb:scand,eun,euw|scand:eun,ucr|eun:euw,eus,ucr|euw:eus,afn|eus:ucr,afn,egi,mo|ucr:urali,afg,mo|afn:egi,congo|egi:afe,mo,congo|afe:congo,afs,mad,mo|congo:afs|afs:mad|urali:sib,afg|sib:jac,cita,mong,afg|jac:cita,kam|cita:kam,mong|kam:mong,giap|giap:mong|mong:cina|cina:afg,india,siam|afg:india,mo|mo:india|india:siam|siam:indo|indo:ng,auw|ng:auw,aue|auw:aue'
 .split('|').forEach(s=>{const [a,l]=s.split(':');l.split(',').forEach(b=>{ADJ[a].push(b);ADJ[b].push(a);});});
 
 const COLORS=[
@@ -1282,7 +1282,7 @@ const SEA=[
   ['bras','afn',1],['euw','afn',1],['eus','afn',1],['eus','egi',1],
   ['afe','mo',1],['afe','mad'],['afs','mad'],['kam','giap'],['mong','giap'],
   ['siam','indo',1],['indo','ng'],['indo','auw'],['ng','auw'],['ng','aue'],
-  ['camer','vene',1],['egi','mo',1]
+  ['camer','vene',1],['egi','mo',1],['ucr','mo',1]
 ];
 const EU_AS_SEAM=P('745,90 735,135 745,145 735,200 720,250 690,285 658,300 660,330');
 const CONT_CENTER={na:[225,215],sa:[360,520],eu:[605,215],af:[615,490],as:[915,245],oc:[1065,565]};
@@ -1726,7 +1726,7 @@ function render(){
   $('game').className='ph-'+(G.pending?'transfer':G.phase);
 
   $('tbCrest').innerHTML=crestSvg(G.players[p].color,!!cur().bot);
-  $('who').textContent=cur().name;
+  $('who').textContent=cur().bot?`Turno di ${cur().name} (automa)`:(netOn()&&NET.seat!==G.turn?`Turno di ${cur().name}`:`Tocca a te · ${cur().name}`);
   $('whoStats').innerHTML=`<span>Territori <b>${mine.length}</b></span><span>Armate <b>${totA}</b></span>`;
   $('muteBtn').innerHTML=ico(SFX.muted?'volumeOff':'volume');
   $('botSpd').hidden=!cur().bot;
@@ -1752,7 +1752,8 @@ function render(){
   // Direttiva tattica chiara
   let msg='', pill='';
   if(G.winner!==null) msg=`Vittoria di ${G.players[G.winner].name}.`;
-  else if(cur().bot) msg=`Turno automa in corso (${cur().name}).`;
+  else if(cur().bot) msg=`Turno di ${cur().name} (automa): attendi…`;
+  else if(netOn()&&NET.seat!==G.turn) msg=`Turno di ${cur().name}: attendi, sta giocando.`;
   else if(G.phase==='setup'){
     msg=G.reinf?`Piazza ${G.reinf} armate su un tuo territorio`:'Schieramento completato. Conferma per passare.';
     pill=`${G.reinf} RIM.`;
@@ -1838,7 +1839,7 @@ function btn(a,label,cls='',dis=false){return `<button data-a="${a}" class="${cl
 function renderActions(act){
   let h='';
   if(G.winner!==null) h=btn('menu',ico('refresh')+' Nuova partita','primary');
-  else if(!act) h=`<span class="muted">Turno del bot in corso…</span>`;
+  else if(!act) h=`<span class="muted">Turno di ${esc(cur().name)}…</span>`;
   else if(G.phase==='setup'||G.phase==='reinforce'){
     const mt=mustTrade(G.turn), bt=G.phase==='reinforce'&&bestTrade(G.turn);
     h=`<div class="seg">${[[1,'x1'],[3,'x3'],[0,'MAX']].map(([v,l])=>btn('step:'+v,l,ui.step===v?'on':'')).join('')}</div>`
@@ -1910,15 +1911,27 @@ function renderDrawer(){
 const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const dieHtml=(n,cls,roll)=>`<span class="die ${cls} ${roll?'rolling':''}" role="img" aria-label="${n}">${Array.from({length:9},(_,i)=>`<i class="${PIPS[n].includes(i)?'p':''}"></i>`).join('')}</span>`;
 function diceFor(){if(ui.last)return ui.last;const r=G&&G.lastRes;return r&&r.from===ui.sel&&r.to===ui.target?r:null;}
-function renderDiceBox(r){
+function renderDiceBox(r,anim){
   if(!r||!r.pairs) return '';
+  const done=!anim||anim.revealed>=r.pairs.length;
   return `<div class="dice-box">`
-    +r.pairs.map(p=>`<div class="dpair">${dieHtml(p.a,'red',ui.rolling)}<span class="dtag ${p.atkWins?'w':'l'}">${p.atkWins?'Difesa -1':'Attacco -1'}${p.a===p.d?' (parità)':''}</span>${dieHtml(p.d,'blue',ui.rolling)}</div>`).join('')
-    +`<p class="tiny" style="text-align:center;margin:2px 0 0"><b>Attacco perde ${r.la} · Difesa perde ${r.ld}</b>${r.eliminated!==null?` — ${esc(G.players[r.eliminated].name)} eliminato`:''}</p></div>`;
+    +r.pairs.map((p,i)=>{
+      const shown=!anim||i<anim.revealed, spin=!!anim&&!shown, f=anim?anim.faces[i]:[p.a,p.d];
+      const tag=shown?`<span class="dtag ${p.atkWins?'w':'l'}">${p.atkWins?'Difesa -1':'Attacco -1'}${p.a===p.d?' (parità)':''}</span>`:`<span class="dtag">…</span>`;
+      return `<div class="dpair">${dieHtml(f[0],'red',spin)}${tag}${dieHtml(f[1],'blue',spin)}</div>`;
+    }).join('')
+    +(done?`<p class="tiny" style="text-align:center;margin:2px 0 0"><b>Attacco perde ${r.la} · Difesa perde ${r.ld}</b>${r.eliminated!==null?` — ${esc(G.players[r.eliminated].name)} eliminato`:''}</p>`
+          :`<p class="tiny" style="text-align:center;margin:2px 0 0"><b>Lancio in corso…</b></p>`)
+    +`</div>`;
 }
 
 function renderSheet(act){
   const s=$('sheet'); s.className=''; let h='';
+  if(ui.rollAnim&&ui.last){
+    s.className='atk-sheet';
+    s.innerHTML=`<div class="sheet-head"><h3 class="sheet-title">${ico('dice')} Lancio dei dadi</h3></div>${renderDiceBox(ui.last,ui.rollAnim)}<div class="btns"><button class="danger" disabled>Lancio in corso…</button></div>`;
+    s.hidden=false; return;
+  }
   if(act&&G.pending){
     s.className='xfer-sheet';
     const {from,to,min,max,lastDice}=G.pending;
@@ -2023,14 +2036,36 @@ function downloadWebApp(){
 }
 
 function doRoll(){
-  if(!ui.sel||!ui.target) return;
+  if(!ui.sel||!ui.target||ui.rolling) return;
   const r=attack(ui.sel,ui.target,ui.atkN,ui.defN||3); if(!r) return;
   SFX.dice(); ui.rolling=true; ui.last=r; ui.xferN=null;
-  if(r.la>0) spawnFloat(ui.sel,'-'+r.la,'#ff948a');
-  if(r.ld>0) spawnFloat(ui.target,'-'+r.ld,'#9ec5ff');
-  if(r.conquered){SFX.win();toast(`${T[ui.target].name} conquistato.`);}
+  ui.rollAnim={faces:r.pairs.map(()=>[1,1]),revealed:0};
   commit();
-  setTimeout(()=>{ui.rolling=false;renderSheet(interactive());},360);
+  animateRoll(r);
+}
+function animateRoll(r){
+  const n=r.pairs.length, SPIN=1100, STEP=700, rnd=()=>1+Math.floor(Math.random()*6);
+  const refresh=()=>{if(ui.rollAnim)renderSheet(false);};
+  const spin=setInterval(()=>{
+    if(!ui.rollAnim){clearInterval(spin);return;}
+    ui.rollAnim.faces=ui.rollAnim.faces.map((f,i)=>i<ui.rollAnim.revealed?f:[rnd(),rnd()]);
+    refresh();
+  },90);
+  r.pairs.forEach((p,i)=>setTimeout(()=>{
+    if(!ui.rollAnim) return;
+    ui.rollAnim.faces[i]=[p.a,p.d]; ui.rollAnim.revealed=i+1;
+    SFX.dice(); refresh();
+    if(i===n-1) clearInterval(spin);
+  },SPIN+i*STEP));
+  setTimeout(()=>{
+    clearInterval(spin);
+    if(!ui.rollAnim) return;
+    ui.rollAnim=null; ui.rolling=false;
+    if(r.la>0) spawnFloat(ui.sel,'-'+r.la,'#ff948a');
+    if(r.ld>0) spawnFloat(ui.target,'-'+r.ld,'#9ec5ff');
+    if(r.conquered){SFX.win();toast(`${T[ui.target].name} conquistato.`);}
+    render();
+  },SPIN+n*STEP+450);
 }
 function doBlitz(){
   if(!ui.sel||!ui.target) return;
@@ -2262,13 +2297,7 @@ function saveRoom(){
     else localStorage.setItem(ROOM_KEY,JSON.stringify({code:NET.code,name:NET.name,seat:NET.seat,G}));
   }catch(e){}
 }
-function netBadge(){
-  const el=$('netBadge'); if(!el) return;
-  if(!netOn()||!NET.code){el.hidden=true;return;}
-  el.innerHTML='CODICE STANZA <b>'+NET.code+'</b>';
-  el.onclick=()=>{if(NET.id)openLobby();};
-  el.hidden=false;
-}
+function netBadge(){const el=$('netBadge');if(el)el.hidden=true;}
 function netAction(a){
   if(a==='online') return openOnlineMenu();
   if(a==='net:create') return netHost(($('netName')?.value||'').trim()||'Ospite');
