@@ -680,6 +680,35 @@ body.mapfs #topbar .tb-directive{padding-top:6px;padding-bottom:6px}
 .net-badge b{font-size:15px;letter-spacing:.12em;margin-left:4px}
 .terr.remote-sel .edge{stroke:var(--rc,#fff);stroke-width:6;stroke-dasharray:10 6}
 .token.remote-sel .tok-disc{box-shadow:0 0 0 4px var(--rc,#fff),0 0 0 7px var(--ink);transform:scale(1.15)}
+/* ===== TELEFONO ===== */
+.turn-lbl{display:block;font:700 10.5px var(--font-display);letter-spacing:.06em;text-transform:uppercase;color:var(--txt-soft);line-height:1.15}
+@media (max-width:640px){
+  .tb-pname{max-width:44vw;line-height:1.15}
+  .map-hint{top:56px!important;bottom:auto!important}
+  .map-ctrls button{min-height:34px;min-width:34px;padding:2px 7px;font-size:11.5px;border-width:2px;border-radius:11px;box-shadow:0 2px 0 var(--ink)}
+  .ctrl-toggle{min-width:36px;min-height:36px;top:8px;right:8px}
+}
+/* telefono in verticale: comandi in riga sopra la mappa, dove c'è solo mare */
+@media (max-width:640px) and (orientation:portrait){
+  .map-ctrls{flex-direction:row;top:8px;bottom:auto;left:8px;right:50px;gap:5px;justify-content:flex-end}
+  #actions{padding-top:6px;padding-bottom:6px;min-height:0;gap:6px}
+  #tabs{padding-top:4px;padding-bottom:max(6px,calc(env(safe-area-inset-bottom,0px) - 12px))}
+  #tabs button{min-height:46px;font-size:11.5px;gap:2px}
+}
+.pawn-bar{display:grid!important;grid-template-columns:repeat(5,1fr);gap:4px}
+.pawn-bar>*{width:100%;min-width:0}
+.pawn-bar{height:auto!important;max-height:none!important;min-height:0;flex:none}
+.pawn-bar .pawn-pick{height:54px;max-width:none;flex:none}
+.pawn-bar svg{width:auto;height:100%}
+/* ===== CONTATORE CARRI ===== */
+#reinfPill.tank-count{display:flex;align-items:center;gap:7px;padding:5px 12px 5px 10px;background:var(--red);color:#fff;border:var(--border);border-radius:16px;box-shadow:0 4px 0 var(--ink)}
+#reinfPill.tank-count.done{background:var(--green)}
+#reinfPill.tank-count svg{width:34px;height:22px;flex:none}
+#reinfPill.tank-count b{font:700 38px/1 var(--font-num);min-width:24px;text-align:center}
+#reinfPill.tank-count span{font:700 11px/1.15 var(--font-display);text-transform:uppercase;letter-spacing:.03em;text-align:left}
+#reinfPill.tank-count small{display:block;font:600 9.5px/1.2 var(--font-display);opacity:.9;max-width:92px;white-space:normal;text-transform:none}
+#reinfPill.bump{animation:tankBump .45s ease}
+@keyframes tankBump{40%{transform:scale(1.16)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -797,8 +826,8 @@ const UI_ICONS = {
 const ico = (name, cls='ico') => `<span class="${cls}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${UI_ICONS[name]||''}</svg></span>`;
 
 /* 6 Fazioni: astronauti colorati (stemmi) */
-const CREW_HEX={rosso:'#c51111',blu:'#132ed1',giallo:'#f5d547',verde:'#117f2d',nero:'#8390a3',viola:'#6b2fbb',ciano:'#17b8c9',azzurro:'#7fc8ff'};
-const CREW_INK={rosso:'#fff',blu:'#fff',giallo:'#0b0b12',verde:'#fff',nero:'#fff',viola:'#fff'};
+const CREW_HEX={rosso:'#c51111',blu:'#132ed1',giallo:'#f5d547',verde:'#117f2d',nero:'#8390a3',viola:'#6b2fbb',ciano:'#17b8c9',azzurro:'#7fc8ff',arancione:'#f27a0c',marrone:'#8b5a2b'};
+const CREW_INK={rosso:'#fff',blu:'#fff',giallo:'#0b0b12',verde:'#fff',nero:'#fff',viola:'#fff',ciano:'#0b0b12',azzurro:'#0b0b12',arancione:'#0b0b12',marrone:'#fff'};
 function crewG(hex, bot=false){
   const ink='#0b0b12';
   const badge=bot?`<rect x="40" y="0" width="24" height="14" rx="5" fill="#fff" stroke="${ink}" stroke-width="2.4"/><text x="52" y="10.5" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="9" fill="${ink}">BOT</text>`:'';
@@ -954,7 +983,7 @@ const T={};
 
 const IDS=Object.keys(T);
 const ADJ=Object.fromEntries(IDS.map(i=>[i,[]]));
-'alaska:nwt,alberta,kam|nwt:alberta,ontario,groen|groen:ontario,quebec,isl|alberta:ontario,usaw|ontario:quebec,usaw,usae|quebec:usae|usaw:usae,camer|usae:camer|camer:vene|vene:peru,bras|peru:bras,arg|bras:arg,afn|isl:gb,scand|gb:scand,eun,euw|scand:eun,ucr|eun:euw,eus,ucr|euw:eus,afn|eus:ucr,afn,egi,mo|ucr:urali,afg,mo|afn:egi,congo|egi:afe,mo,congo|afe:congo,afs,mad,mo|congo:afs|afs:mad|urali:sib,afg|sib:jac,cita,mong,afg|jac:cita,kam|cita:kam,mong|kam:mong,giap|giap:mong|mong:cina|cina:afg,india,siam|afg:india,mo|mo:india|india:siam|siam:indo|indo:ng,auw|ng:auw,aue|auw:aue'
+'alaska:nwt,alberta,kam|nwt:alberta,ontario,groen|groen:ontario,quebec,isl|alberta:ontario,usaw|ontario:quebec,usaw,usae|quebec:usae|usaw:usae,camer|usae:camer|camer:vene|vene:peru,bras|peru:bras,arg|bras:arg,afn|isl:gb,scand|gb:scand,eun,euw|scand:eun,ucr|eun:euw,eus,ucr|euw:eus,afn|eus:ucr,afn,egi,mo|ucr:urali,afg,mo|afn:egi,afe,congo|egi:afe,mo|afe:congo,afs,mad,mo|congo:afs|afs:mad|urali:sib,afg|sib:jac,cita,afg|jac:cita,kam|cita:kam,mong,cina,afg|kam:mong,giap|giap:mong|mong:cina,siam|cina:afg,india,siam|afg:india,mo|mo:india|india:siam|siam:indo|indo:ng,auw|ng:auw,aue|auw:aue'
 .split('|').forEach(s=>{const [a,l]=s.split(':');l.split(',').forEach(b=>{ADJ[a].push(b);ADJ[b].push(a);});});
 
 const COLORS=[
@@ -965,7 +994,9 @@ const COLORS=[
   {id:'nero',name:'Nero Ossidiana',hex:'#8390a3',ink:'#fff'},
   {id:'viola',name:'Viola Ametista',hex:'#6b2fbb',ink:'#fff'},
   {id:'ciano',name:'Ciano Brillante',hex:'#17b8c9',ink:'#0b0b12'},
-  {id:'azzurro',name:'Azzurro Cielo',hex:'#7fc8ff',ink:'#0b0b12'}
+  {id:'azzurro',name:'Azzurro Cielo',hex:'#7fc8ff',ink:'#0b0b12'},
+  {id:'arancione',name:'Arancione Tramonto',hex:'#f27a0c',ink:'#181205'},
+  {id:'marrone',name:'Marrone Terra',hex:'#8b5a2b',ink:'#fff'}
 ];
 const START_ARMIES={3:35,4:30,5:25,6:20};
 const OBJECTIVES=[
@@ -977,7 +1008,7 @@ const OBJECTIVES=[
   {t:'c',c:['as','af'],text:"Conquista l'Asia e l'Africa."},
   {t:'c',c:['eu','sa'],plus:1,text:"Conquista l'Europa, il Sud America e un terzo continente a scelta."},
   {t:'c',c:['eu','oc'],plus:1,text:"Conquista l'Europa, l'Oceania e un terzo continente a scelta."},
-  ...COLORS.map(c=>({t:'k',color:c.id,text:`Distruggi le armate ${({rosso:'rosse',blu:'blu',giallo:'gialle',verde:'verdi',nero:'nere',viola:'viola',ciano:'ciano',azzurro:'azzurre'})[c.id]}. Se non è possibile, conquista 24 territori.`}))
+  ...COLORS.map(c=>({t:'k',color:c.id,text:`Distruggi le armate ${({rosso:'rosse',blu:'blu',giallo:'gialle',verde:'verdi',nero:'nere',viola:'viola',ciano:'ciano',azzurro:'azzurre',arancione:'arancioni',marrone:'marroni'})[c.id]}. Se non è possibile, conquista 24 territori.`}))
 ];
 const SYM_NAME={F:'Fante',K:'Cavaliere',C:'Cannone',J:'Jolly'};
 
@@ -1273,24 +1304,26 @@ const LANDS=[
 ];
 const SEED={
   alaska:[90,120],nwt:[215,112],alberta:[185,182],ontario:[265,190],quebec:[352,212],usaw:[200,262],usae:[292,262],camer:[245,350],groen:[455,80],
-  vene:[335,412],peru:[315,495],bras:[405,480],arg:[345,600],isl:[530,112],gb:[507,194],scand:[645,115],eun:[618,228],euw:[540,295],eus:[628,280],ucr:[695,180],
-  afn:[548,400],egi:[655,385],afe:[695,465],congo:[628,500],afs:[650,590],mad:[749,578],
-  urali:[775,165],sib:[858,125],jac:[958,95],kam:[1095,115],cita:[958,170],mong:[975,232],cina:[925,300],afg:[790,245],mo:[725,358],india:[855,360],siam:[955,362],
+  vene:[335,412],peru:[315,495],bras:[405,480],arg:[345,600],isl:[530,112],gb:[507,194],scand:[653,117],eun:[622,206],euw:[534,293],eus:[629,272],ucr:[702,182],
+  afn:[555,405],egi:[657,385],afe:[692,461],congo:[626,501],afs:[650,591],mad:[749,578],
+  urali:[781,161],sib:[862,113],jac:[950,90],kam:[1097,114],cita:[948,165],mong:[983,229],cina:[922,297],afg:[806,246],mo:[735,350],india:[869,351],siam:[959,359],
   giap:[1110,278],indo:[985,475],ng:[1105,480],auw:[1020,600],aue:[1110,600]
 };
+/* pesi: allargano o stringono un territorio per far combaciare i confini disegnati */
+const WEIGHT={scand:-680,eun:2204,euw:3025,eus:1311,ucr:849,urali:-2545,sib:-369,jac:446,cita:349,kam:469,mong:69,cina:-222,afg:-1069,mo:4639,india:-2093,siam:158,afn:2734,egi:-3214,afe:36,congo:-464,afs:-93};
 const SEA=[
   ['groen','nwt'],['groen','ontario'],['groen','quebec'],['groen','isl',1],
   ['isl','gb'],['isl','scand'],['gb','scand'],['gb','eun'],['gb','euw'],
   ['bras','afn',1],['euw','afn',1],['eus','afn',1],['eus','egi',1],
   ['afe','mo',1],['afe','mad'],['afs','mad'],['kam','giap'],['mong','giap'],
   ['siam','indo',1],['indo','ng'],['indo','auw'],['ng','auw'],['ng','aue'],
-  ['camer','vene',1],['egi','mo',1],['ucr','mo',1]
+  ['camer','vene',1],['egi','mo',1]
 ];
 const EU_AS_SEAM=P('745,90 735,135 745,145 735,200 720,250 690,285 658,300 660,330');
 const CONT_CENTER={na:[225,215],sa:[360,520],eu:[605,215],af:[615,490],as:[915,245],oc:[1065,565]};
 
-function clipHalf(poly,a,b){
-  const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=b[0]-a[0],dy=b[1]-a[1],f=p=>(p[0]-mx)*dx+(p[1]-my)*dy,out=[];
+function clipHalf(poly,a,b,wa=0,wb=0){
+  const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=b[0]-a[0],dy=b[1]-a[1],c=(wa-wb)/2,f=p=>(p[0]-mx)*dx+(p[1]-my)*dy-c,out=[];
   for(let i=0;i<poly.length;i++){
     const p=poly[i],q=poly[(i+1)%poly.length],fp=f(p),fq=f(q);
     if(fp<=0) out.push(p);
@@ -1317,7 +1350,7 @@ for(const L of LANDS){
   const ids=L.ids.split(' ');
   for(const id of ids){
     let poly=L.poly;
-    for(const o of ids) if(o!==id) poly=clipHalf(poly,SEED[id],SEED[o]);
+    for(const o of ids) if(o!==id) poly=clipHalf(poly,SEED[id],SEED[o],WEIGHT[id]||0,WEIGHT[o]||0);
     TERR_PATHS[id]=pathOf(poly,true); ANCHOR[id]=warp(SEED[id]);
   }
 }
@@ -1327,6 +1360,13 @@ const SEAM_PATH=pathOf(EU_AS_SEAM,false);
    5. STATO UI, CONFIGURAZIONE & SALVATAGGIO
    ============================================================================ */
 const $=id=>document.getElementById(id);
+function fitAppHeight(){
+  if(window.navigator.standalone!==true) return;           // solo iPhone/iPad da icona Home
+  const h=matchMedia('(orientation: portrait)').matches?screen.height:screen.width;
+  document.documentElement.style.height=document.body.style.height=h+'px';
+}
+fitAppHeight();
+addEventListener('orientationchange',()=>setTimeout(()=>{fitAppHeight();dispatchEvent(new Event('resize'));},250));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const colorObj=p=>COLORS.find(c=>c.id===G.players[p].color)||COLORS[0];
 const humans=()=>G.players.filter(p=>!p.bot).length;
@@ -1380,10 +1420,10 @@ function applyCameraTransforms(){
   $('tokens-layer').style.transform=`translate3d(${cam.x}px,${cam.y}px,0)`;
   // Aggiorna i 42 token HTML SOLO se lo zoom è cambiato (zero DOM work durante pan puro!)
   if(Math.abs(cam.k-cam.renderedK)>0.0005){
-    const k=cam.k;
+    const k=cam.k, ts=Math.max(.62,Math.min(1,k/.8)).toFixed(2);
     for(let i=0;i<IDS.length;i++){
       const id=IDS[i], el=tokenEls[id];
-      if(el) el.style.transform=`translate3d(${(ANCHOR[id][0]*k).toFixed(1)}px,${(ANCHOR[id][1]*k).toFixed(1)}px,0) translate(-50%,-50%)`;
+      if(el) el.style.transform=`translate3d(${(ANCHOR[id][0]*k).toFixed(1)}px,${(ANCHOR[id][1]*k).toFixed(1)}px,0) translate(-50%,-50%) scale(${ts})`;
     }
     cam.renderedK=k;
     $('tokens-layer').classList.toggle('show-names', k>=0.88 || ui.forceNames);
@@ -1451,7 +1491,8 @@ function flyTo(wx,wy,tk,dur=460){
 function resetView(instant=false){
   updateViewportRect();
   const fitK=Math.min(vpW/1200,vpH/720);
-  const tk=Math.max(cam.min,Math.min(fitK*1.04,vpH/720));
+  const phone=vpW<640&&vpH>vpW*0.8;
+  const tk=Math.max(cam.min,phone?Math.min(vpW/1200*1.45,vpH/720):Math.min(fitK*1.04,vpH/720));
   if(instant){
     cam.k=cam.tk=tk;
     const [cx,cy]=clampCoords((vpW-1200*tk)/2,(vpH-720*tk)/2,tk);
@@ -1550,7 +1591,7 @@ function spawnFloat(id,txt,color='#f5da94'){
 
 function bindGestures(){
   const vp=$('map-viewport');
-  new ResizeObserver(()=>{updateViewportRect();if(G&&!$('game').hidden)applyCameraTransforms();}).observe(vp);
+  new ResizeObserver(()=>{updateViewportRect();if(G&&!$('game').hidden){applyCameraTransforms();startLoop();}}).observe(vp);
 
   const pts=new Map(), samples=[];
   let startX=0,startY=0,moved=0,pinched=false,hitTerr=null,hitCont=null,lastTap=0;
@@ -1730,7 +1771,7 @@ function render(){
   $('game').className='ph-'+(G.pending?'transfer':G.phase);
 
   $('tbCrest').innerHTML=crestSvg(G.players[p].color,!!cur().bot);
-  $('who').textContent=cur().bot?`Turno di ${cur().name} (automa)`:(netOn()&&NET.seat!==G.turn?`Turno di ${cur().name}`:`Tocca a te · ${cur().name}`);
+  $('who').innerHTML=`<small class="turn-lbl">${cur().bot?'Turno del bot':(netOn()&&NET.seat!==G.turn?'Turno di':'Tocca a te')}</small>${esc(cur().name)}`;
   $('whoStats').innerHTML=`<span>Territori <b>${mine.length}</b></span><span>Armate <b>${totA}</b></span>`;
   $('muteBtn').innerHTML=ico(SFX.muted?'volumeOff':'volume');
   $('botSpd').hidden=!cur().bot;
@@ -1765,7 +1806,7 @@ function render(){
     const br=reinfBreakdown(p);
     if(mustTrade(p)){msg=`Hai ${cur().cards.length} carte: devi scambiare un tris.`;pill='TRIS OBBLIG.';}
     else{
-      msg=G.reinf?`Piazza ancora ${G.reinf} armate su un tuo territorio`:'Rinforzi completati. Conferma per attaccare.';
+      msg=G.reinf?'Tocca un tuo territorio per piazzarli':'Rinforzi completati. Conferma per attaccare.';
       pill=`${G.reinf} ARM · T${br.base}${br.conts.map(x=>` +${x.short}${x.bonus}`).join('')}`;
     }
   }else if(G.pending){
@@ -1777,7 +1818,7 @@ function render(){
   }
   if(rs){const rm=remoteMsg(rs);if(rm)msg=rm;}
   $('msg').textContent=msg;
-  $('reinfPill').textContent=pill; $('reinfPill').hidden=!pill;
+  renderCounter(pill,p);
 
   // Badge carte
   const v=viewer(), cb=$('cardBadge');
@@ -1844,11 +1885,25 @@ function render(){
   netSyncUi();
 }
 
+const TANK_SVG='<svg viewBox="0 0 48 30" aria-hidden="true"><path d="M27 7h19v4H29z" fill="currentColor"/><path d="M13 4h14l4 10H11z" fill="currentColor"/><rect x="2" y="13" width="38" height="8" rx="3" fill="currentColor"/><rect x="3" y="20" width="36" height="9" rx="4.5" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="11" cy="24.5" r="2.2" fill="currentColor"/><circle cx="21" cy="24.5" r="2.2" fill="currentColor"/><circle cx="31" cy="24.5" r="2.2" fill="currentColor"/></svg>';
+let lastCount=null;
+function renderCounter(pill,p){
+  const el=$('reinfPill');
+  const placing=(G.phase==='setup'||G.phase==='reinforce')&&G.winner===null&&!G.pending;
+  el.hidden=!pill;
+  if(!placing||pill==='TRIS OBBLIG.'){el.className='';el.textContent=pill;lastCount=null;return;}
+  const n=G.reinf, key=p+':'+n;
+  let detail='';
+  if(G.phase==='reinforce'){const br=reinfBreakdown(p);if(br.conts.length)detail=`base ${br.base}${br.conts.map(x=>` +${x.bonus} ${x.short}`).join('')}`;}
+  el.className='tank-count'+(n?'':' done');
+  el.innerHTML=`${TANK_SVG}<b>${n}</b><span>${n===1?'carro':'carri'} da<br>piazzare${detail?`<small>${detail}</small>`:''}</span>`;
+  if(key!==lastCount){lastCount=key;el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');}
+}
 function btn(a,label,cls='',dis=false){return `<button data-a="${a}" class="${cls}" ${dis?'disabled':''}>${label}</button>`;}
 function renderActions(act){
   let h='';
   if(G.winner!==null) h=btn('menu',ico('refresh')+' Nuova partita','primary');
-  else if(!act) h=`<span class="muted">Turno di ${esc(cur().name)}…</span>`;
+  else if(!act) h='';
   else if(G.phase==='setup'||G.phase==='reinforce'){
     const mt=mustTrade(G.turn), bt=G.phase==='reinforce'&&bestTrade(G.turn);
     h=`<div class="seg">${[[1,'x1'],[3,'x3'],[0,'MAX']].map(([v,l])=>btn('step:'+v,l,ui.step===v?'on':'')).join('')}</div>`
@@ -1860,7 +1915,7 @@ function renderActions(act){
   }else{
     h=btn('end','Passa turno','primary');
   }
-  $('actions').innerHTML=h;
+  $('actions').innerHTML=h; $('actions').hidden=!h;
 }
 
 function renderDrawer(){
@@ -2173,7 +2228,7 @@ function cycleColor(i){
   for(let k=1;k<=COLORS.length;k++){const c=COLORS[(curIdx+k)%COLORS.length].id;if(!used.has(c)){setup.list[i].color=c;break;}}
   saveCfg(); showMenu();
 }
-const COLOR_SHORT={rosso:'Rosso',blu:'Blu',giallo:'Giallo',verde:'Verde',nero:'Nero',viola:'Viola',ciano:'Ciano',azzurro:'Azzurro'};
+const COLOR_SHORT={rosso:'Rosso',blu:'Blu',giallo:'Giallo',verde:'Verde',nero:'Nero',viola:'Viola',ciano:'Ciano',azzurro:'Azzurro',arancione:'Arancione',marrone:'Marrone'};
 function openColorPicker(i){
   const list=setup.list.slice(0,setup.n);
   const me0=list[i].name.trim()||'Giocatore '+(i+1);
