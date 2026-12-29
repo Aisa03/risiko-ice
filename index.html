@@ -709,6 +709,56 @@ body.mapfs #topbar .tb-directive{padding-top:6px;padding-bottom:6px}
 #reinfPill.tank-count small{display:block;font:600 9.5px/1.2 var(--font-display);opacity:.9;max-width:92px;white-space:normal;text-transform:none}
 #reinfPill.bump{animation:tankBump .45s ease}
 @keyframes tankBump{40%{transform:scale(1.16)}}
+/* ===== DADI ===== */
+#sheet .dice-box.v2,#sheet.atk-sheet .dice-box.v2,#sheet.xfer-sheet .dice-box.v2{--ds:36px;display:flex;flex-direction:column;flex-wrap:nowrap;justify-content:center;align-items:center;gap:6px;height:150px;min-height:0;overflow:hidden;padding:6px}
+.dgrid{display:flex;justify-content:center;gap:8px}
+.dcol{display:grid;grid-template-rows:var(--ds) var(--ds) 17px;gap:5px;justify-items:center;align-items:center;min-width:66px}
+.dcol.dlbl{min-width:28px;font:700 11px var(--font-display);text-transform:uppercase;color:var(--txt-soft)}
+#sheet .dice-box.v2 .die{width:var(--ds);height:var(--ds);order:0}
+.die.spare{opacity:.38}
+.die-gap{width:var(--ds);height:var(--ds);border:2px dashed rgba(127,127,127,.35);border-radius:9px}
+.cube-wrap{width:var(--ds);height:var(--ds);perspective:220px;display:block}
+.cube{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d}
+.face{position:absolute;inset:0;display:block;backface-visibility:hidden}
+.face.f1{transform:translateZ(calc(var(--ds)/2))}
+.face.f2{transform:rotateY(90deg) translateZ(calc(var(--ds)/2))}
+.face.f3{transform:rotateX(90deg) translateZ(calc(var(--ds)/2))}
+.face.f4{transform:rotateX(-90deg) translateZ(calc(var(--ds)/2))}
+.face.f5{transform:rotateY(-90deg) translateZ(calc(var(--ds)/2))}
+.face.f6{transform:rotateY(180deg) translateZ(calc(var(--ds)/2))}
+.dsum{display:flex;flex-direction:column;align-items:center;gap:3px;font:600 12.5px var(--font-display);text-align:center;line-height:1.2}
+.dsum .loss{display:flex;gap:6px}
+.dsum .loss i{font-style:normal;font-weight:700;padding:1px 9px;border-radius:999px;border:2px solid var(--ink);color:var(--ink)}
+.dsum .loss .a{background:#ffd6d1}
+.dsum .loss .d{background:#d3e2ff}
+@media (max-width:640px), (max-height:820px){
+  #sheet .dice-box.v2,#sheet.atk-sheet .dice-box.v2,#sheet.xfer-sheet .dice-box.v2{--ds:30px;height:132px;gap:4px;padding:4px}
+  .dcol{gap:4px}
+}
+@media (min-width:641px) and (max-height:820px){
+  #sheet.xfer-sheet .dice-box.v2{--ds:24px;flex-direction:row;gap:12px;height:68px;margin:2px 0;padding:4px 6px}
+  #sheet.xfer-sheet .dsum{font-size:11.5px}
+  #sheet.xfer-sheet .dsum .loss{gap:3px}
+  #sheet.xfer-sheet .dsum .loss i{padding:0 5px}
+  #sheet.xfer-sheet .dcol{grid-template-rows:var(--ds) var(--ds);min-width:34px}
+  #sheet.xfer-sheet .dcol.dlbl{min-width:26px}
+  #sheet.xfer-sheet .dtag{display:none}
+  #sheet.xfer-sheet .tiny{font-size:11.5px;line-height:1.25}
+}
+/* ===== REAZIONI ===== */
+#reactBtn{position:fixed;left:10px;bottom:calc(var(--react-b,150px) + env(safe-area-inset-bottom,0px));z-index:40;width:48px;height:48px;min-height:48px;padding:9px;border-radius:50%;border:3px solid var(--ink);background:var(--paper);color:var(--ink);box-shadow:0 4px 0 var(--ink);cursor:pointer}
+#reactBtn svg{width:100%;height:100%}
+#reactTray{position:fixed;left:10px;bottom:calc(var(--react-b,150px) + 60px + env(safe-area-inset-bottom,0px));z-index:45;display:grid;grid-template-columns:repeat(3,86px);gap:6px;padding:8px;background:var(--paper);border:3px solid var(--ink);border-radius:18px;box-shadow:0 6px 0 var(--ink)}
+#reactTray[hidden],#reactBtn[hidden]{display:none}
+#reactTray button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;border:2px solid var(--ink);border-radius:12px;background:var(--paper3);color:var(--ink);font:700 11px var(--font-display);cursor:pointer}
+#reactTray svg{width:60px;height:60px}
+#reactFeed{position:fixed;left:10px;top:38%;z-index:60;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.react-pop{display:flex;align-items:center;gap:8px;padding:5px 14px 5px 6px;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:999px;box-shadow:0 4px 0 var(--ink);animation:reactIn .45s cubic-bezier(.2,1.6,.4,1),reactOut .3s 2.9s forwards}
+.react-pop svg{width:64px;height:64px;flex:none}
+.react-pop span{display:flex;flex-direction:column;font:700 15px var(--font-display)}
+.react-pop b{font-size:11px;opacity:.65}
+@keyframes reactIn{from{transform:translateX(-120%) scale(.6)}to{transform:none}}
+@keyframes reactOut{to{transform:translateX(-120%);opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -781,6 +831,9 @@ body.mapfs #topbar .tb-directive{padding-top:6px;padding-bottom:6px}
 <div id="cover" hidden></div>
 <div id="modal" hidden></div>
 <div id="toast" hidden></div>
+<button id="reactBtn" hidden aria-label="Reazioni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M9 11.5q3 2.5 6 0M9.5 8.5v.5M14.5 8.5v.5"/></svg></button>
+<div id="reactTray" hidden></div>
+<div id="reactFeed" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script>
@@ -1293,8 +1346,8 @@ const LANDS=[
  {ids:'vene peru bras arg',poly:P('295,395 340,385 385,400 420,430 465,450 450,495 420,530 405,570 370,600 350,650 330,695 315,690 320,630 315,560 285,515 270,470 280,425')},
  {ids:'isl',poly:P('498,104 521,92 556,99 561,116 534,136 504,126')},
  {ids:'gb',poly:P('488,168 510,153 522,178 540,215 498,232 506,205 486,198')},
- {ids:'scand eun euw eus ucr',poly:P('575,190 555,150 580,105 640,70 690,75 700,100 745,90 735,135 745,145 735,200 720,250 690,285 655,290 660,330 640,328 620,298 600,278 590,300 575,290 560,300 535,322 500,325 505,285 535,262 530,240 560,220 580,198 602,175 628,180 622,140 600,150 592,188')},
- {ids:'afn egi afe congo afs',poly:P('500,360 540,345 590,340 610,362 650,355 690,362 705,390 725,430 765,440 735,480 715,510 710,560 685,610 650,650 625,645 615,590 600,540 595,490 560,470 515,470 485,430 480,395')},
+ {ids:'scand eun euw eus ucr',poly:P('575,190 555,150 580,105 640,70 690,75 700,100 745,90 735,135 745,145 735,200 720,250 690,285 687,299 680,322 684,342 673,358 662,342 658,326 642,310 622,296 604,292 601,299 605,309 617,319 633,329 646,344 645,356 634,358 628,346 616,351 614,362 602,365 596,356 604,346 598,335 588,322 579,309 570,300 560,299 535,322 500,325 505,285 535,262 530,240 560,220 580,198 602,175 628,180 622,140 600,150 592,188')},
+ {ids:'afn egi afe congo afs',poly:P('500,360 540,345 576,362 598,385 624,388 656,374 682,382 690,362 705,390 725,430 765,440 735,480 715,510 710,560 685,610 650,650 625,645 615,590 600,540 595,490 560,470 515,470 485,430 480,395')},
  {ids:'mad',poly:P('735,560 762,538 768,570 748,622 730,608')},
  {ids:'urali sib jac cita kam mong cina afg mo india siam',poly:P('745,90 800,70 850,75 900,55 960,65 1030,60 1100,75 1165,90 1168,120 1130,142 1125,190 1095,215 1082,175 1055,195 1055,240 1025,255 1040,290 1010,320 985,350 992,388 972,422 950,390 925,370 905,380 885,430 870,440 845,390 820,370 790,385 768,420 725,420 695,345 662,340 658,300 690,285 720,250 735,200 745,145 735,135')},
  {ids:'giap',poly:P('1108,232 1138,245 1132,288 1100,325 1080,312 1108,280')},
@@ -1310,7 +1363,7 @@ const SEED={
   giap:[1110,278],indo:[985,475],ng:[1105,480],auw:[1020,600],aue:[1110,600]
 };
 /* pesi: allargano o stringono un territorio per far combaciare i confini disegnati */
-const WEIGHT={scand:-680,eun:2204,euw:3025,eus:1311,ucr:849,urali:-2545,sib:-369,jac:446,cita:349,kam:469,mong:69,cina:-222,afg:-1069,mo:4639,india:-2093,siam:158,afn:2734,egi:-3214,afe:36,congo:-464,afs:-93};
+const WEIGHT={scand:-680,eun:2204,euw:700,eus:1311,ucr:849,urali:-2545,sib:-369,jac:446,cita:349,kam:469,mong:69,cina:-222,afg:-1069,mo:4639,india:-2093,siam:158,afn:2734,egi:-3214,afe:36,congo:-464,afs:-93};
 const SEA=[
   ['groen','nwt'],['groen','ontario'],['groen','quebec'],['groen','isl',1],
   ['isl','gb'],['isl','scand'],['gb','scand'],['gb','eun'],['gb','euw'],
@@ -1319,6 +1372,8 @@ const SEA=[
   ['siam','indo',1],['indo','ng'],['indo','auw'],['ng','auw'],['ng','aue'],
   ['camer','vene',1],['egi','mo',1]
 ];
+/* isole solo decorative, fanno parte del territorio */
+const ISLETS={eus:[P('572,368 594,374 580,386'),P('556,318 567,316 569,338 558,341')]};
 const EU_AS_SEAM=P('745,90 735,135 745,145 735,200 720,250 690,285 658,300 660,330');
 const CONT_CENTER={na:[225,215],sa:[360,520],eu:[605,215],af:[615,490],as:[915,245],oc:[1065,565]};
 
@@ -1351,7 +1406,7 @@ for(const L of LANDS){
   for(const id of ids){
     let poly=L.poly;
     for(const o of ids) if(o!==id) poly=clipHalf(poly,SEED[id],SEED[o],WEIGHT[id]||0,WEIGHT[o]||0);
-    TERR_PATHS[id]=pathOf(poly,true); ANCHOR[id]=warp(SEED[id]);
+    TERR_PATHS[id]=pathOf(poly,true)+(ISLETS[id]||[]).map(p=>pathOf(p,true)).join(''); ANCHOR[id]=warp(id==='eus'?[SEED[id][0]+8,SEED[id][1]-8]:id==='egi'?[SEED[id][0]+6,SEED[id][1]+16]:SEED[id]);
   }
 }
 const SEAM_PATH=pathOf(EU_AS_SEAM,false);
@@ -1393,7 +1448,7 @@ function loadCfg(){
 }
 let setup=loadCfg(); SFX.muted=!setup.sound;
 
-function resetUi(){Object.assign(ui,{sel:null,target:null,tab:null,cards:[],reveal:false,last:null,xferN:null,defN:0,focusCont:null,rolling:false});}
+function resetUi(){Object.assign(ui,{sel:null,target:null,tab:null,cards:[],reveal:false,last:null,xferN:null,defN:0,focusCont:null,rolling:false,rollAnim:null,hold:null});ui.rollTok=(ui.rollTok||0)+1;}
 function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2600);}
 
 /* ============================================================================
@@ -1699,7 +1754,7 @@ function bindGestures(){
    ============================================================================ */
 const interactive=()=>G&&G.winner===null&&!cur().bot&&!ui.cover&&(!netOn()||NET.seat===G.turn);
 function tapTerritory(id){
-  if(!interactive()) return;
+  if(!interactive()||ui.rollAnim) return;
   const mine=G.owner[id]===G.turn;
   if(G.phase==='setup'||G.phase==='reinforce'){
     if(!mine){toast(`${T[id].name} appartiene a ${G.players[G.owner[id]].name}`);return;}
@@ -1739,15 +1794,16 @@ function afterTurnChange(prev,card){
 }
 function schedule(){
   clearTimeout(timer); timer=null;
-  if(!G||G.winner!==null||!cur().bot||$('game').hidden||(netOn()&&NET.role!=='host')) return;
+  if(ui.rollAnim||!G||!cur().bot||$('game').hidden||(netOn()&&NET.role!=='host')||G.winner!==null) return;
   const mult=ui.botSpeed===3?0.22:ui.botSpeed===2?0.5:1;
-  const delay=(G.phase==='setup'?140:G.phase==='attack'?560:300)*mult;
+  const delay=(G.phase==='setup'?140:G.phase==='attack'?(ui.last&&ui.last.bot?1400:560):300)*mult;
   timer=setTimeout(()=>{
-    timer=null; const prev=G.turn, a=botStep();
+    timer=null; const prev=G.turn, before=G.phase==='attack'?JSON.parse(JSON.stringify(G)):null, a=botStep();
     if(a&&a.type==='attack'){
       ui.sel=a.a; ui.target=a.b; netBotUi(a.a,a.b,3);
-      if(a.r.la>0) spawnFloat(a.a,'-'+a.r.la,'#ff948a');
-      if(a.r.ld>0) spawnFloat(a.b,'-'+a.r.ld,'#9ec5ff');
+      a.r.k=ui.botSpeed===3?.3:ui.botSpeed===2?.45:.6;
+      startRoll(a.r,before); commit();
+      return;   // il turno del bot riprende quando i dadi si fermano
     }else if(a&&a.type==='place'){
       ui.sel=a.id; ui.target=null; netBotUi(a.id,null,0); spawnFloat(a.id,'+'+a.k,'#7de0a6');
     }
@@ -1764,6 +1820,11 @@ function viewer(){
 
 function render(){
   if(!G) return;
+  const real=G; if(ui.rollAnim&&ui.hold) G=ui.hold;
+  try{renderNow();}finally{G=real;}
+}
+function renderNow(){
+  syncReactUi();
   const p=G.turn, act=interactive(), mine=owned(p);
   const rs=remoteView();
   $('game').style.setProperty('--rc',(COLORS.find(c=>c.id===cur().color)||COLORS[0]).hex);
@@ -1975,27 +2036,57 @@ function renderDrawer(){
 const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const dieHtml=(n,cls,roll)=>`<span class="die ${cls} ${roll?'rolling':''}" role="img" aria-label="${n}">${Array.from({length:9},(_,i)=>`<i class="${PIPS[n].includes(i)?'p':''}"></i>`).join('')}</span>`;
 function diceFor(){if(ui.last)return ui.last;const r=G&&G.lastRes;return r&&r.from===ui.sel&&r.to===ui.target?r:null;}
+const dieStop=i=>(2100+i*800)*(ui.rollK||1);
+function diceCube(v,color,i){
+  return `<span class="cube-wrap" data-i="${i}" data-v="${v}" data-c="${color}"><span class="cube">${[1,2,3,4,5,6].map(n=>`<span class="face f${n}">${dieHtml(n,color,false)}</span>`).join('')}</span></span>`;
+}
 function renderDiceBox(r,anim){
   if(!r||!r.pairs) return '';
-  const done=!anim||anim.revealed>=r.pairs.length;
-  return `<div class="dice-box">`
-    +r.pairs.map((p,i)=>{
-      const shown=!anim||i<anim.revealed, spin=!!anim&&!shown, f=anim?anim.faces[i]:[p.a,p.d];
-      const tag=shown?`<span class="dtag ${p.atkWins?'w':'l'}">${p.atkWins?'Difesa -1':'Attacco -1'}${p.a===p.d?' (parità)':''}</span>`:`<span class="dtag">…</span>`;
-      return `<div class="dpair">${dieHtml(f[0],'red',spin)}${tag}${dieHtml(f[1],'blue',spin)}</div>`;
-    }).join('')
-    +(done?`<p class="tiny" style="text-align:center;margin:2px 0 0"><b>Attacco perde ${r.la} · Difesa perde ${r.ld}</b>${r.eliminated!==null?` — ${esc(G.players[r.eliminated].name)} eliminato`:''}</p>`
-          :`<p class="tiny" style="text-align:center;margin:2px 0 0"><b>Lancio in corso…</b></p>`)
-    +`</div>`;
+  const A=r.A||r.pairs.map(p=>p.a), D=r.D||r.pairs.map(p=>p.d), n=Math.max(A.length,D.length);
+  let cols='';
+  for(let i=0;i<n;i++){
+    const p=r.pairs[i];
+    const slot=(v,c)=>v===undefined?'<span class="die-gap"></span>':anim?diceCube(v,c,i):dieHtml(v,c+(p?'':' spare'),false);
+    const tag=p?`<span class="dtag ${p.atkWins?'w':'l'}">${p.atkWins?'Difesa -1':'Attacco -1'}${p.a===p.d?' (pari)':''}</span>`:`<span class="dtag">non conta</span>`;
+    cols+=`<div class="dcol">${slot(A[i],'red')}${slot(D[i],'blue')}${tag}</div>`;
+  }
+  const z=r.blitz;
+  const sum=z?`<b>Assalto continuo, ${z.rounds} ${z.rounds===1?'lancio':'lanci'}</b><span class="loss"><i class="a">Attacco: ${z.la?'-'+z.la:'0'}</i><i class="d">Difesa: ${z.ld?'-'+z.ld:'0'}</i></span>`
+             :`<b>Attacco perde ${r.la} · Difesa perde ${r.ld}</b>`;
+  const out=r.eliminated!==null&&r.eliminated!==undefined?` <b>${esc(G.players[r.eliminated].name)} eliminato</b>`:'';
+  return `<div class="dice-box v2">
+    <div class="dgrid"><div class="dcol dlbl"><span>Att.</span><span>Dif.</span><span></span></div>${cols}</div>
+    <div class="dsum">${sum}${out}</div>
+  </div>`;
+}
+/* cubi 3D: un'unica animazione fluida per dado, che rallenta fino alla faccia giusta */
+const FACE_ROT={1:[0,0],2:[0,-90],3:[-90,0],4:[90,0],5:[0,90],6:[0,180]};
+function playDice(box){
+  const el=performance.now()-ui.rollStart;
+  const run=(node,frames,opt)=>{const a=node.animate(frames,opt);a.currentTime=el;};
+  let last=0;
+  box.querySelectorAll('.cube-wrap').forEach(w=>{
+    const i=+w.dataset.i, red=w.dataset.c==='red', [x,y]=FACE_ROT[+w.dataset.v], dur=dieStop(i)-(red?150:0);
+    last=Math.max(last,dieStop(i));
+    run(w.firstChild,[{transform:'rotateX(0deg) rotateY(0deg)'},{transform:`rotateX(${x+360*(red?3:-3)}deg) rotateY(${y+360*(red?2:3)}deg)`}],
+      {duration:dur,easing:'cubic-bezier(.25,.6,.3,1)',fill:'both'});
+    run(w,[{transform:'translateY(0)'},{transform:'translateY(-5px)'},{transform:'translateY(0)'}],{delay:dur,duration:260,easing:'ease-out'});
+  });
+  box.querySelectorAll('.dcol:not(.dlbl)').forEach((c,i)=>run(c.querySelector('.dtag'),[{opacity:0},{opacity:1}],{delay:dieStop(i),duration:220,fill:'both'}));
+  const sum=box.querySelector('.dsum'); if(sum) run(sum,[{opacity:0},{opacity:1}],{delay:last+150,duration:300,fill:'both'});
 }
 
 function renderSheet(act){
   const s=$('sheet'); s.className=''; let h='';
   if(ui.rollAnim&&ui.last){
-    s.className='atk-sheet';
-    s.innerHTML=`<div class="sheet-head"><h3 class="sheet-title">${ico('dice')} Lancio dei dadi</h3></div>${renderDiceBox(ui.last,ui.rollAnim)}<div class="btns"><button class="danger" disabled>Lancio in corso…</button></div>`;
-    s.hidden=false; return;
+    s.className='atk-sheet'; s.hidden=false;
+    if(s.dataset.roll===String(ui.rollTok)&&s.querySelector('.cube-wrap')) return;
+    s.dataset.roll=ui.rollTok;
+    const r=ui.last;
+    s.innerHTML=`<div class="sheet-head"><h3 class="sheet-title">${ico('dice')} ${esc(T[r.from].name)} attacca ${esc(T[r.to].name)}</h3></div>${renderDiceBox(r,true)}<div class="btns"><button class="danger" disabled>Lancio in corso…</button></div>`;
+    playDice(s); return;
   }
+  delete s.dataset.roll;
   if(act&&G.pending){
     s.className='xfer-sheet';
     const {from,to,min,max,lastDice}=G.pending;
@@ -2043,16 +2134,17 @@ function renderSheet(act){
   if(!h){
     const rv=remoteView();
     if(rv&&rv.target!=null&&G.phase==='attack'){
-      const dp=G.players[G.owner[rv.target]];
+      const dp=G.players[G.owner[rv.target]], lr=ui.last&&ui.last.from===rv.sel&&ui.last.to===rv.target?ui.last:null;
+      const fighter=(cls,col,bot,id)=>`<div class="fighter ${cls}"><span class="crest crest-sm">${crestSvg(col,bot)}</span><span class="t-nm">${esc(T[id].name)}</span><span class="t-cnt">${G.armies[id]}</span></div>`;
       s.className='atk-sheet';
-      h=`<div class="sheet-head"><h3 class="sheet-title">${ico('swords')} ${esc(cur().name)} attacca</h3></div>
-      <div class="vs-grid">
-        <div class="fighter atk"><span class="crest crest-sm">${crestSvg(cur().color)}</span><span class="t-nm">${esc(T[rv.sel].name)}</span><span class="t-cnt">${G.armies[rv.sel]}</span></div>
-        <span class="vs-mid">VS</span>
-        <div class="fighter def"><span class="crest crest-sm">${crestSvg(dp.color,!!dp.bot)}</span><span class="t-nm">${esc(T[rv.target].name)}</span><span class="t-cnt">${G.armies[rv.target]}</span></div>
-      </div>
-      <p class="tiny" style="text-align:center;margin:4px 0 0">Dadi rossi: ${rv.atkN||1} · in attesa del lancio…</p>`;
+      h=`<div class="sheet-head"><h3 class="sheet-title">${ico('swords')} ${esc(cur().name)} ${lr&&lr.conquered?'ha conquistato '+esc(T[rv.target].name):'attacca'}</h3></div>`;
+      if(!(lr&&lr.conquered)) h+=`<div class="vs-grid">${fighter('atk',cur().color,false,rv.sel)}<span class="vs-mid">VS</span>${fighter('def',dp.color,!!dp.bot,rv.target)}</div>`;
+      h+=lr?renderDiceBox(lr):`<p class="tiny" style="text-align:center;margin:4px 0 0">Dadi rossi: ${rv.atkN||1} · in attesa del lancio…</p>`;
     }
+  }
+  if(!h&&cur().bot&&ui.last&&ui.last.bot&&G.phase==='attack'){
+    s.className='atk-sheet';
+    h=`<div class="sheet-head"><h3 class="sheet-title">${ico('swords')} ${esc(T[ui.last.from].name)} contro ${esc(T[ui.last.to].name)}</h3></div>${renderDiceBox(ui.last)}`;
   }
   s.innerHTML=h; s.hidden=!h;
 }
@@ -2115,49 +2207,45 @@ function downloadWebApp(){
 
 function doRoll(){
   if(!ui.sel||!ui.target||ui.rolling) return;
+  const before=JSON.parse(JSON.stringify(G));
   const r=attack(ui.sel,ui.target,ui.atkN,ui.defN||3); if(!r) return;
-  SFX.dice(); ui.rolling=true; ui.last=r; ui.xferN=null;
-  if(netOn()) NET.seenSeq=r.seq;
-  ui.rollAnim={faces:r.pairs.map(()=>[1,1]),revealed:0};
+  startRoll(r,before);
   commit();
-  animateRoll(r);
-}
-function animateRoll(r){
-  const n=r.pairs.length, SPIN=1100, STEP=700, rnd=()=>1+Math.floor(Math.random()*6);
-  const tk=ui.rollTok=(ui.rollTok||0)+1, live=()=>ui.rollTok===tk&&ui.rollAnim;
-  const refresh=()=>{if(live())renderSheet(false);};
-  const spin=setInterval(()=>{
-    if(!live()){clearInterval(spin);return;}
-    ui.rollAnim.faces=ui.rollAnim.faces.map((f,i)=>i<ui.rollAnim.revealed?f:[rnd(),rnd()]);
-    refresh();
-  },90);
-  r.pairs.forEach((p,i)=>setTimeout(()=>{
-    if(!live()) return;
-    ui.rollAnim.faces[i]=[p.a,p.d]; ui.rollAnim.revealed=i+1;
-    SFX.dice(); refresh();
-    if(i===n-1) clearInterval(spin);
-  },SPIN+i*STEP));
-  setTimeout(()=>{
-    clearInterval(spin);
-    if(ui.rollTok!==tk) return;
-    ui.rollAnim=null; ui.rolling=false;
-    if(r.la>0) spawnFloat(r.from,'-'+r.la,'#ff948a');
-    if(r.ld>0) spawnFloat(r.to,'-'+r.ld,'#9ec5ff');
-    if(r.conquered){SFX.win();toast(`${T[r.to].name} conquistato.`);}
-    render();
-  },SPIN+n*STEP+450);
 }
 function doBlitz(){
-  if(!ui.sel||!ui.target) return;
-  let last=null;
+  if(!ui.sel||!ui.target||ui.rolling) return;
+  const before=JSON.parse(JSON.stringify(G));
+  let last=null, la=0, ld=0, rounds=0;
   while(canAttack(ui.sel,ui.target)&&!G.pending){
-    last=attack(ui.sel,ui.target,maxAtk(ui.sel),3); if(!last) break;
+    const r=attack(ui.sel,ui.target,maxAtk(ui.sel),3); if(!r) break;
+    last=r; la+=r.la; ld+=r.ld; rounds++;
   }
-  if(last){
-    SFX.dice(); ui.last=last; ui.xferN=null;
-    if(last.conquered){SFX.win();toast(`${T[ui.target].name} conquistato.`);}
-    commit();
-  }
+  if(!last) return;
+  last.blitz={rounds,la,ld};
+  log(`Assalto continuo su ${T[last.to].name}: ${rounds} lanci, attacco -${la}, difesa -${ld}.`);
+  startRoll(last,before);
+  commit();
+}
+/* avvia l'animazione; finché gira, numeri e mappa restano quelli di prima */
+function startRoll(r,before){
+  ui.rolling=true; ui.last=r; ui.xferN=null; ui.hold=before;
+  ui.rollAnim=true; ui.rollStart=performance.now(); ui.rollK=r.k||1;
+  if(netOn()) NET.seenSeq=r.seq;
+  SFX.dice();
+  const tk=ui.rollTok=(ui.rollTok||0)+1, live=()=>ui.rollTok===tk;
+  const n=Math.max(r.pairs.length,(r.A||[]).length,(r.D||[]).length);
+  for(let i=0;i<n;i++) setTimeout(()=>{if(live())SFX.dice();},dieStop(i));
+  setTimeout(()=>{
+    if(!live()) return;
+    ui.rollAnim=null; ui.rolling=false; ui.hold=null;
+    render();
+    if(r.bot&&G.winner!==null) SFX.victory();
+    const la=r.blitz?r.blitz.la:r.la, ld=r.blitz?r.blitz.ld:r.ld;
+    if(la>0) spawnFloat(r.from,'-'+la,'#ff948a');
+    if(ld>0) spawnFloat(r.to,'-'+ld,'#9ec5ff');
+    if(r.conquered){SFX.win();toast(`${T[r.to].name} conquistato.`);}
+    schedule();
+  },dieStop(n-1)+800*ui.rollK);
 }
 function onAction(a){
   if(a==='online'||a.startsWith('net:')||a.startsWith('lob:')) return netAction(a);
@@ -2182,7 +2270,7 @@ function onAction(a){
   if(k==='closewin'){ui.closedWin=true;return render();}
   if(k==='uncover'){ui.cover=false;SFX.turn();render();const m=owned(G.turn).sort((x,y)=>threat(y)-threat(x))[0];if(m)flyTo(ANCHOR[m][0],ANCHOR[m][1],cam.k,460);return;}
   if(k==='card'){const i=+v;ui.cards=ui.cards.includes(i)?ui.cards.filter(x=>x!==i):[...ui.cards,i].slice(-3);return renderDrawer();}
-  if(!interactive()) return;
+  if(!interactive()||ui.rollAnim) return;
   const prev=G.turn;
   if(k==='step') ui.step=+v;
   else if(k==='undo'){const u=undoPlace();if(u)spawnFloat(u[0],'-'+u[1],'#f5da94');}
@@ -2248,6 +2336,7 @@ function pickColor(i,c){
 }
 function showMenu(animShuf=false){
   clearTimeout(timer); $('game').hidden=true; $('cover').hidden=true; $('menu').hidden=false;
+  $('reactBtn').hidden=true; $('reactTray').hidden=true; $('reactFeed').textContent='';
   ensureUniqueColors();
   const saved=load();
   const sw=(id,chk,t,d)=>`<label class="sw"><div class="sw-txt"><b>${t}</b><small>${d}</small></div><input type="checkbox" id="${id}" ${chk?'checked':''}><span class="sw-track"></span></label>`;
@@ -2443,6 +2532,12 @@ function netHostData(conn,m){
     NET.conns.forEach(c=>{if(c.open&&c.peer!==conn.peer)c.send(m);});
     if(!$('game').hidden) render();
   }
+  else if(m.t==='react'){
+    const seat=G?G.players.findIndex(p=>p.peer===conn.peer):-1, k=Number(m.k)|0;
+    if(seat<0||!REACT[k]) return;
+    NET.conns.forEach(c=>{if(c.open&&c.peer!==conn.peer)c.send({t:'react',seat,k});});
+    showReaction(seat,k);
+  }
   else if(m.t==='leave'){
     const idx=G?G.players.findIndex(p=>p.peer===conn.peer):-1;
     if(idx>=0) netAbandonIdx(idx);
@@ -2570,6 +2665,7 @@ function netClientData(m){
   }
   else if(m.t==='state') netReceive(m.G);
   else if(m.t==='ui') applyUi(m);
+  else if(m.t==='react') showReaction(Number(m.seat)|0,Number(m.k)|0);
 }
 function netClaim(i){
   if(NET.role==='host') hostClaim(i,NET.id,NET.name);
@@ -2633,6 +2729,56 @@ function remoteMsg(rs){
 }
 
 /* ---- STATO CONDIVISO ---- */
+const REACT=[['Carica!'],['Ti aspetto…'],['Che fortuna!'],['Mmm…'],['Ben fatto!'],['Ahi!']];
+function fighterSvg(k,band){
+  const K='#0d0f14', o=`stroke="${K}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`;
+  const eye=(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="4" ry="5" fill="${K}"/><circle cx="${x+1.5}" cy="${y-2}" r="1.4" fill="#fff"/>`;
+  const happy=(x,y)=>`<path d="M${x-6} ${y+2}q6-9 12 0" fill="none" ${o}/>`;
+  const brow=(x,y,d)=>`<path d="M${x-7} ${y-3*d}l14 ${6*d}" fill="none" ${o}/>`;
+  const head=c=>`<ellipse cx="50" cy="55" rx="31" ry="29" fill="${c}" ${o}/>`;
+  const sweat=`<path d="M84 44q7 11 0 13q-7-2 0-13z" fill="#7cc8ff" ${o}/>`;
+  const art=[
+    /* toro */ `<path d="M24 38Q6 34 9 14q9 13 24 14zM76 38q18-4 15-24q-9 13-24 14z" fill="#f4ead2" ${o}/>${head('#8a5a3c')}<ellipse cx="50" cy="70" rx="20" ry="13" fill="#d9a983" ${o}/><circle cx="43" cy="69" r="3" fill="${K}"/><circle cx="57" cy="69" r="3" fill="${K}"/>${eye(38,51)}${eye(62,51)}${brow(38,43,1)}${brow(62,43,-1)}`,
+    /* volpe */ `<path d="M22 46L14 10l28 20zM78 46l8-36l-28 20z" fill="#f0862f" ${o}/>${head('#f0862f')}<path d="M21 60q16 0 29 12q13-12 29-12q-7 24-29 24T21 60z" fill="#fff5e6" ${o}/><circle cx="50" cy="68" r="4.5" fill="${K}"/><path d="M31 51h14M55 51h14" fill="none" ${o}/><circle cx="39" cy="53" r="3" fill="${K}"/><circle cx="63" cy="53" r="3" fill="${K}"/><path d="M44 77q8 5 15-2" fill="none" ${o}/>`,
+    /* rana */ `<circle cx="31" cy="30" r="15" fill="#6cc04a" ${o}/><circle cx="69" cy="30" r="15" fill="#6cc04a" ${o}/>${head('#6cc04a')}<circle cx="31" cy="30" r="9" fill="#fff" ${o}/><circle cx="69" cy="30" r="9" fill="#fff" ${o}/>${eye(31,30)}${eye(69,30)}<ellipse cx="50" cy="70" rx="12" ry="10" fill="#7a2230" ${o}/>`,
+    /* gufo */ `<path d="M22 40L18 14l22 14zM78 40l4-26l-22 14z" fill="#8c7bb8" ${o}/>${head('#8c7bb8')}<circle cx="37" cy="52" r="13" fill="#fff" ${o}/><circle cx="63" cy="52" r="13" fill="#fff" ${o}/>${eye(40,50)}${eye(66,50)}<path d="M43 64h14l-7 11z" fill="#f4b731" ${o}/><path d="M25 39h24M53 36l22-3" fill="none" ${o}/>`,
+    /* lontra */ `<circle cx="23" cy="34" r="9" fill="#a8744a" ${o}/><circle cx="77" cy="34" r="9" fill="#a8744a" ${o}/>${head('#a8744a')}<ellipse cx="50" cy="69" rx="21" ry="14" fill="#f1dcc0" ${o}/>${happy(37,52)}${happy(63,52)}<ellipse cx="50" cy="63" rx="6" ry="4" fill="${K}"/><path d="M39 71q11 13 22 0z" fill="#7a2230" ${o}/><path d="M18 68l12 2M18 77l12-2M82 68l-12 2M82 77l-12-2" stroke="${K}" stroke-width="2"/>`,
+    /* riccio */ `<path d="M13 68L4 52l13-3L9 31l17 2l-3-20l18 11l9-18l9 18l18-11l-3 20l17-2l-8 18l13 3l-9 16z" fill="#6b4a34" ${o}/><ellipse cx="50" cy="60" rx="27" ry="24" fill="#f1d3ab" ${o}/><path d="M33 55l10 4l-10 4M67 55l-10 4l10 4" fill="none" ${o}/><circle cx="50" cy="66" r="4.5" fill="${K}"/><path d="M40 77q5-6 10 0t10 0" fill="none" ${o}/>${sweat}`
+  ][k];
+  const by=k===2?44:k===5?41:34;
+  const knot=`<path d="M78 ${by+4}l18-6l-8 10l9 8l-19-4z" fill="${band}" ${o}/>`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">${knot}${art}<path d="M21 ${by+3}q29-13 58 0l-1 8q-28-11-56 0z" fill="${band}" ${o}/></svg>`;
+}
+function showReaction(seat,k){
+  const p=G&&G.players[seat]; if(!p||!REACT[k]||$('game').hidden) return;
+  const box=$('reactFeed'), el=document.createElement('div');
+  el.className='react-pop';
+  el.innerHTML=`${fighterSvg(k,COLORS.find(c=>c.id===p.color)?.hex||'#c51111')}<span><b>${esc(p.name)}</b>${REACT[k][0]}</span>`;
+  box.appendChild(el); while(box.children.length>3) box.firstChild.remove();
+  setTimeout(()=>el.remove(),3200); SFX.place();
+}
+function sendReaction(k){
+  $('reactTray').hidden=true;
+  if(!netOn()||NET.seat===null||Date.now()-(NET.reactAt||0)<2500) return;
+  NET.reactAt=Date.now();
+  const m={t:'react',seat:NET.seat,k};
+  if(NET.role==='host') netSendAll(m); else if(NET.host&&NET.host.open) NET.host.send(m);
+  showReaction(NET.seat,k);
+}
+function syncReactUi(){
+  const on=netOn()&&NET.started&&NET.seat!==null&&!!G;
+  $('reactBtn').hidden=!on; if(!on){$('reactTray').hidden=true;return;}
+  const w=$('map-viewport');
+  if(w) document.documentElement.style.setProperty('--react-b',Math.max(12,innerHeight-w.getBoundingClientRect().bottom+10)+'px');
+}
+function openReactTray(){
+  const t=$('reactTray'); if(!t.hidden){t.hidden=true;return;}
+  const band=COLORS.find(c=>c.id===G.players[NET.seat].color)?.hex||'#c51111';
+  t.innerHTML=REACT.map((r,k)=>`<button data-k="${k}">${fighterSvg(k,band)}<span>${r[0]}</span></button>`).join('');
+  t.hidden=false;
+}
+$('reactBtn').onclick=openReactTray;
+$('reactTray').onclick=e=>{const b=e.target.closest('button');if(b)sendReaction(+b.dataset.k);};
 function netSendAll(msg){NET.conns.forEach(c=>{if(c.open)c.send(msg);});}
 function netPush(){
   if(!netOn()||!NET.started) return;
@@ -2640,16 +2786,14 @@ function netPush(){
   else if(NET.host&&NET.host.open) NET.host.send({t:'state',G});
 }
 function netReceive(g){
-  const prevTurn=G?G.turn:-1;
+  const before=G, prevTurn=G?G.turn:-1;
   G=g;
   if(G.turn!==prevTurn) resetUi();
   const lr=G.lastRes;
   if(lr&&lr.seq){
-    if(NET.seenSeq==null) NET.seenSeq=lr.seq;
-    else if(lr.seq!==NET.seenSeq){
-      NET.seenSeq=lr.seq;
-      if(!lr.bot){ui.last=lr;ui.rolling=true;ui.rollAnim={faces:lr.pairs.map(()=>[1,1]),revealed:0};animateRoll(lr);}
-    }
+    const known=NET.seenSeq??(before&&before.lastRes?before.lastRes.seq:0);   // vale anche per il primo lancio
+    NET.seenSeq=lr.seq;
+    if(lr.seq!==known&&before) startRoll(lr,before);
   }
   if(!$('game').hidden) render();
   if(NET.role==='host'){schedule();saveRoom();}
