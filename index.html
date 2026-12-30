@@ -774,7 +774,7 @@ body.mapfs #topbar .tb-directive{padding-top:6px;padding-bottom:6px}
 #sheet .mini-line .mini-btn{margin-left:0}
 /* ===== PRESTAZIONI E PREFERENZE ===== */
 #arc-svg{position:absolute;overflow:visible;pointer-events:none;will-change:transform}
-#saverBtn.on{background:#3fae4a;color:#fff}
+#saverBtn.on,#autoDefBtn.on{background:#3fae4a;color:#fff}
 .gfx-row{display:flex;align-items:center;gap:12px;padding:8px 2px;cursor:pointer;text-align:left}
 .gfx-row input{width:22px;height:22px;flex:none;accent-color:#2f7de0}
 .gfx-row span{display:flex;flex-direction:column}
@@ -787,8 +787,10 @@ body.mapfs #topbar .tb-directive{padding-top:6px;padding-bottom:6px}
 .gfx-nosea .grid-line,.gfx-nosea .compass{display:none}
 @media (max-width:440px){
   .map-ctrls{flex-wrap:wrap}
-  .map-ctrls button{min-width:31px!important;padding:2px 5px!important}
-  .map-ctrls{gap:3px!important;left:6px!important;right:48px!important}
+  .map-ctrls button{min-width:29px!important;padding:2px 4px!important;font-size:11px}
+  .map-ctrls button.icon-only{width:29px;padding:0!important}
+  .map-ctrls button.icon-only svg{width:17px;height:17px}
+  .map-ctrls{gap:2px!important;left:6px!important;right:48px!important}
 }
 /* ===== BERSAGLIO E VELOCITÀ BOT ===== */
 .token.under-atk .tok-disc{box-shadow:0 0 0 4px var(--rc,#fff),0 0 0 7px var(--ink);transform:scale(1.2)}
@@ -853,6 +855,7 @@ body.mapfs #topbar .tb-directive{padding-top:6px;padding-bottom:6px}
     <div class="map-ctrls" id="mapCtrls">
       <button id="zinBtn" class="icon-only" title="Zoom avanti" aria-label="Zoom avanti"></button>
       <button id="zoutBtn" class="icon-only" title="Zoom indietro" aria-label="Zoom indietro"></button>
+      <button id="autoDefBtn" class="icon-only" title="Difesa automatica" aria-label="Difesa automatica"></button>
       <button id="saverBtn" class="icon-only" title="Risparmio batteria" aria-label="Risparmio batteria"></button>
       <button id="gfxBtn" class="icon-only" title="Impostazioni grafiche" aria-label="Impostazioni grafiche"></button>
       <button id="resetBtn" class="icon-only" title="Centra mappa" aria-label="Centra mappa"></button>
@@ -2182,24 +2185,26 @@ function playDice(box){
 
 /* preferenze grafiche, ricordate su questo dispositivo */
 const GFX_KEY='risiko-gfx-v1';
-const GFX=[['otherDice','Dadi degli altri e dei bot','I tuoi lanci si vedono sempre'],['dice3d','Dadi 3D che girano','Spenti: il risultato appare subito'],['motion','Animazioni','Linea d\'attacco, avvisi, numeri volanti'],['shadows','Ombre','Sotto continenti, armate e carte'],['sea','Dettagli del mare','Griglia, bussola, sfumatura'],['autopan','Sposta la mappa sui combattimenti','La tiene visibile sopra i dadi'],['react','Reazioni','Gli animaletti nelle partite online'],['askDef','Chi è attaccato sceglie i dadi','Sullo stesso dispositivo. Online sceglie sempre']];
+const GFX=[['otherDice','Dadi degli altri e dei bot','I tuoi lanci si vedono sempre'],['dice3d','Dadi 3D che girano','Spenti: il risultato appare subito'],['motion','Animazioni','Linea d\'attacco, avvisi, numeri volanti'],['shadows','Ombre','Sotto continenti, armate e carte'],['sea','Dettagli del mare','Griglia, bussola, sfumatura'],['autopan','Sposta la mappa sui combattimenti','La tiene visibile sopra i dadi'],['react','Reazioni','Gli animaletti nelle partite online'],['autoDef','Difesa automatica','Ti difendi subito con il massimo dei dadi']];
 const SAVER=['dice3d','motion','shadows','sea'];
 const gfx=Object.fromEntries(GFX.map(g=>[g[0],true]));
 try{if(localStorage.getItem('risiko-mini-dice')==='1') gfx.otherDice=false; Object.assign(gfx,JSON.parse(localStorage.getItem(GFX_KEY))||{});}catch(e){}
 const saverOn=()=>SAVER.every(k=>!gfx[k]);
-const iDefend=r=>netOn()?r.defSeat===NET.seat:gfx.askDef&&G.players[r.defSeat]?.bot===null;
+const iDefend=r=>netOn()?r.defSeat===NET.seat:!gfx.autoDef&&G.players[r.defSeat]?.bot===null;
 const ownTurn=()=>!cur().bot&&(!netOn()||NET.seat===G.turn);
 function netPref(){ if(netOn()&&NET.role!=='host'&&NET.host&&NET.host.open) NET.host.send({t:'pref',watch:gfx.otherDice}); }
 const guestsWatch=()=>netOn()&&NET.role==='host'&&NET.conns.some(c=>c.open&&(NET.watch||{})[c.peer]!==false);
 function applyGfx(){
   const c=document.body.classList;
   c.toggle('gfx-nomotion',!gfx.motion); c.toggle('gfx-noshadow',!gfx.shadows); c.toggle('gfx-nosea',!gfx.sea);
+  $('autoDefBtn').classList.toggle('on',gfx.autoDef); $('autoDefBtn').setAttribute('aria-pressed',gfx.autoDef);
   $('saverBtn').classList.toggle('on',saverOn()); $('saverBtn').setAttribute('aria-pressed',saverOn());
 }
 function setGfx(changes){
   Object.assign(gfx,changes);
   try{localStorage.setItem(GFX_KEY,JSON.stringify(gfx));}catch(e){}
   applyGfx(); netPref();
+  if(NET.ask&&G) autoAnswer();
   if(G&&!$('game').hidden){render(); schedule();}
 }
 function toggleSaver(){
@@ -2280,7 +2285,7 @@ function renderSheet(act){
     ${diceFor()?renderDiceBox(diceFor()):'<div class="dice-box dice-empty"><p class="tiny">I dadi compariranno qui</p></div>'}
     <div class="picks${manual?'':' auto'}">
       <div><span class="tiny">Attacco: dadi rossi</span><div class="pick-row">${[1,2,3].map(n=>btn('atk:'+n,n,'red'+(ui.atkN===n?' on':''),n>ma)).join('')}</div></div>
-      <div><span class="tiny">${manual?`Difesa: ${esc(dp.name)}`:'Difesa: automatica (blu)'}</span><div class="pick-row">${[1,2,3].map(n=>btn('def:'+n,n,'blue'+(dn===n?' on':''),n>md||!manual)).join('')}</div></div>
+      <div><span class="tiny">${needsDefender(b)?`Difesa: sceglie ${esc(dp.name)}`:'Difesa: automatica (blu)'}</span><div class="pick-row">${[1,2,3].map(n=>btn('def:'+n,n,'blue'+(dn===n&&!needsDefender(b)?' on':''),n>md||!manual)).join('')}</div></div>
     </div>
     <div class="btns">${ma<1?'<p class="muted">Armate insufficienti per continuare.</p>':btn('roll',ico('dice')+(ui.last?` Lancia ancora (${ui.atkN})`:` Lancia i Dadi (${ui.atkN})`),'danger')+(!manual?btn('blitz',ico('bolt')+' Assalto continuo','gold'):'')}</div>`;
   }else if(act&&G.phase==='move'&&ui.sel&&ui.target){
@@ -2401,9 +2406,9 @@ function doBlitz(){
 const DEF_SECS=12;
 function needsDefender(b){
   const seat=G.owner[b], p=G.players[seat];
-  if(seat===G.turn||p.bot||p.neutral) return false;
-  if(!netOn()) return gfx.askDef;
-  if(!NET.started) return false;
+  if(seat===G.turn||p.bot||p.neutral||G.armies[b]<2) return false;   // con una sola armata si difende con 1 dado
+  if(!netOn()) return !gfx.autoDef;
+  if(!NET.started||(seat===NET.seat&&gfx.autoDef)) return false;
   return NET.role!=='host'||seat===NET.seat||NET.conns.some(c=>c.open&&c.peer===p.peer);
 }
 function netOut(m,skip){
@@ -2420,8 +2425,13 @@ function showAsk(q){
     if(el) el.textContent=Math.max(0,left);
     if(left<-3){clearAsk();render();}
   },500);
-  if(!netOn()||NET.seat===q.def){ui.last=null; SFX.turn(); if(navigator.vibrate) navigator.vibrate(200);}
+  if((!netOn()||NET.seat===q.def)&&!gfx.autoDef){ui.last=null; SFX.turn(); if(navigator.vibrate) navigator.vibrate(200);}
   render();
+  autoAnswer();
+}
+function autoAnswer(){
+  const q=NET.ask;
+  if(q&&!q.sent&&gfx.autoDef&&(!netOn()||NET.seat===q.def)) pickDefense(Math.min(3,G.armies[q.b]));
 }
 function askDefense(a,b,atkN,blitz,done){
   const q={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),from:G.turn,a,b,atkN,blitz,def:G.owner[b]};
@@ -2446,7 +2456,7 @@ function renderAsk(s,q){
   const left=Math.max(0,Math.ceil((q.until-Date.now())/1000)), who=G.players[q.def].name;
   const line=`<p class="def-line"><b>${esc(T[q.a].name)} ${G.armies[q.a]}</b> ${ico('swords')} <b>${esc(T[q.b].name)} ${G.armies[q.b]}</b><br>${esc(G.players[q.from].name)} attacca con ${q.atkN} ${q.atkN===1?'dado':'dadi'}${q.blitz?' (assalto continuo)':''}</p>`;
   let h=`<div class="sheet-head"><h3 class="sheet-title">${ico('dice')} ${!netOn()?esc(who)+', ti attaccano!':me?'Ti attaccano!':'In attesa di '+esc(who)}</h3>${netOn()?`<span class="def-count">${left}</span>`:''}</div>${line}`;
-  if(me&&!q.sent) h+=`<p class="tiny def-hint">Con quanti dadi ti difendi? Tocca per lanciare.</p><div class="btns def-btns">${[1,2,3].map(n=>`<button type="button" data-def="${n}" ${n>max?'disabled':''}>${n} ${n===1?'dado':'dadi'}</button>`).join('')}</div>`;
+  if(me&&!q.sent) h+=`<p class="tiny def-hint">Con quanti dadi ti difendi? Tocca per lanciare.<br>Non ti va di scegliere? Attiva lo scudo in alto.</p><div class="btns def-btns">${[1,2,3].map(n=>`<button type="button" data-def="${n}" ${n>max?'disabled':''}>${n} ${n===1?'dado':'dadi'}</button>`).join('')}</div>`;
   else h+=`<p class="tiny def-hint">${me?'Difesa lanciata…':'sta scegliendo i dadi della difesa…'}</p>`;
   s.className='def-sheet'; s.hidden=false; delete s.dataset.roll; s.innerHTML=h;
   s.querySelectorAll('[data-def]').forEach(b=>b.onclick=e=>{e.stopPropagation();pickDefense(+b.dataset.def);});
@@ -2775,7 +2785,7 @@ function netHostData(conn,m){
   else if(m.t==='ask'){
     const q=m.ask;
     if(!G||!q||G.players[G.turn].peer!==conn.peer||q.from!==G.turn) return;
-    showAsk(q); netOut({t:'ask',ask:q},conn.peer);
+    netOut({t:'ask',ask:q},conn.peer); showAsk(q);
   }
   else if(m.t==='def'){
     const q=NET.ask;
@@ -3098,7 +3108,9 @@ function boot(){
   $('zoutBtn').innerHTML=ico('minus');
   $('resetBtn').innerHTML=ico('crosshairs');
   $('saverBtn').innerHTML=ico('battery'); $('gfxBtn').innerHTML=ico('gear');
-  $('saverBtn').onclick=toggleSaver; $('gfxBtn').onclick=showGfx;
+  $('saverBtn').onclick=toggleSaver;
+  $('autoDefBtn').innerHTML=ico('shield');
+  $('autoDefBtn').onclick=()=>{setGfx({autoDef:!gfx.autoDef});toast(gfx.autoDef?'Difesa automatica: usi sempre il massimo':'Ora scegli tu i dadi in difesa');}; $('gfxBtn').onclick=showGfx;
   $('modal').addEventListener('change',e=>{const k=e.target.dataset.gfx;if(k)setGfx({[k]:e.target.checked});});
   applyGfx();
   $('ti-giocatori').innerHTML=ico('users');
