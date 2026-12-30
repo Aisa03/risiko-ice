@@ -795,6 +795,13 @@ body.mapfs #topbar .tb-directive{padding-top:6px;padding-bottom:6px}
 #game .tb-tools{display:grid;grid-template-columns:repeat(3,auto);justify-content:end;gap:5px 6px}
 #game #botSpd{grid-column:1 / -1;justify-content:space-between;margin:0!important;gap:4px!important}
 #game #botSpd button{flex:1;min-height:26px;height:26px;min-width:0;padding:0 6px;font-size:12px;line-height:1;border-width:2px;border-radius:9px;box-shadow:0 2px 0 var(--ink)}
+/* ===== DIFESA ONLINE ===== */
+#sheet.def-sheet .sheet-head{align-items:center}
+.def-count{margin-left:auto;min-width:34px;height:34px;display:grid;place-items:center;border:3px solid var(--ink);border-radius:50%;background:#f7d547;color:#0d0f14;font:700 15px var(--font-num)}
+.def-line{margin:2px 0 4px;text-align:center;line-height:1.5}
+.def-line svg{width:16px;height:16px;vertical-align:-3px}
+.def-hint{text-align:center;margin:4px 0 8px}
+.def-btns button{flex:1;background:#2f6fe0;color:#fff;min-height:48px;font:700 16px var(--font-display)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -1218,6 +1225,7 @@ const canAttack=(a,b)=>G.phase==='attack'&&!G.pending&&G.owner[a]===G.turn&&G.ow
 const maxAtk=a=>Math.min(3,G.armies[a]-1);
 const maxDef=b=>Math.min(3,G.armies[b]);
 function attack(a,b,na,nd){
+  const defSeat=G.owner[b];
   if(!canAttack(a,b)) return null;
   na=Math.max(1,Math.min(na,maxAtk(a)));
   nd=Math.max(1,Math.min(nd||3,maxDef(b)));
@@ -1229,7 +1237,7 @@ function attack(a,b,na,nd){
     pairs.push({a:A[i],d:D[i],atkWins});
   }
   G.armies[a]-=la; G.armies[b]-=ld;
-  const res={A,D,pairs,la,ld,conquered:false,eliminated:null,from:a,to:b,seq:(G.rollSeq=(G.rollSeq||0)+1),bot:!!cur().bot};
+  const res={A,D,pairs,la,ld,conquered:false,eliminated:null,from:a,to:b,defSeat,seq:(G.rollSeq=(G.rollSeq||0)+1),bot:!!cur().bot};
   G.lastRes=res;
   const def=G.owner[b];
   log(`${T[a].name} contro ${T[b].name}: [${A.join(',')}] vs [${D.join(',')}] (A -${la}, D -${ld})`);
@@ -1335,7 +1343,7 @@ function botPickAttack(){
   if(lvl==='facile'&&G.conquered&&rnd(3)===0) return null;
   return best;
 }
-function botStep(){
+function botStep(pre){
   const p=G.turn, lvl=cur().bot, mine=owned(p);
   if(G.pending){
     const {from,to,max,min}=G.pending, tf=threat(from), tt=threat(to);
@@ -1363,8 +1371,8 @@ function botStep(){
     confirmPlacement(); return {type:'confirm'};
   }
   if(G.phase==='attack'){
-    const x=botPickAttack();
-    if(x){const r=attack(x.a,x.b,3,3);return {type:'attack',a:x.a,b:x.b,r};}
+    const x=pre||botPickAttack();
+    if(x){const r=attack(x.a,x.b,3,x.nd||3);return r?{type:'attack',a:x.a,b:x.b,r}:{type:'wait'};}
     toMovePhase(); return {type:'phase'};
   }
   if(G.phase==='move'){
@@ -1489,7 +1497,7 @@ function loadCfg(){
 }
 let setup=loadCfg(); SFX.muted=!setup.sound;
 
-function resetUi(){Object.assign(ui,{sel:null,target:null,tab:null,cards:[],reveal:false,last:null,xferN:null,defN:0,focusCont:null,rolling:false,rollAnim:null,hold:null});ui.rollTok=(ui.rollTok||0)+1;}
+function resetUi(){Object.assign(ui,{sel:null,target:null,tab:null,cards:[],reveal:false,last:null,xferN:null,defN:0,focusCont:null,rolling:false,rollAnim:null,hold:null});ui.rollTok=(ui.rollTok||0)+1;if(ui.await){clearTimeout(ui.await.t);ui.await=null;}clearAsk();}
 function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2600);}
 
 /* ============================================================================
@@ -1524,7 +1532,7 @@ function fitBattle(){
     const r=vp.getBoundingClientRect(), low=s.hidden||s.offsetLeft>60?r.bottom:r.top+s.offsetTop;
     document.documentElement.style.setProperty('--react-b',Math.max(12,innerHeight-low+10)+'px');
   }
-  const a=ui.sel&&ui.target?ui.sel:ui.last?.from||remoteView()?.sel, b=ui.sel&&ui.target?ui.target:ui.last?.to||remoteView()?.target;
+  const a=NET.ask?NET.ask.a:ui.sel&&ui.target?ui.sel:ui.last?.from||remoteView()?.sel, b=NET.ask?NET.ask.b:ui.sel&&ui.target?ui.target:ui.last?.to||remoteView()?.target;
   const key=Math.round(inset/24)+':'+side+':'+(inset||side?a+'-'+b:'');
   if(key===cam.fitKey||dragging) return;
   cam.fitKey=key; cam.inset=inset; cam.side=side;
@@ -1825,7 +1833,7 @@ function bindGestures(){
    ============================================================================ */
 const interactive=()=>G&&G.winner===null&&!cur().bot&&!ui.cover&&(!netOn()||NET.seat===G.turn);
 function tapTerritory(id){
-  if(!interactive()||ui.rollAnim) return;
+  if(!interactive()||ui.rollAnim||ui.await) return;
   const mine=G.owner[id]===G.turn;
   if(G.phase==='setup'||G.phase==='reinforce'){
     if(!mine){toast(`${T[id].name} appartiene a ${G.players[G.owner[id]].name}`);return;}
@@ -1863,15 +1871,9 @@ function afterTurnChange(prev,card){
   }
   commit(); schedule();
 }
-function schedule(){
-  clearTimeout(timer); timer=null;
-  if(ui.rollAnim||!G||!cur().bot||$('game').hidden||(netOn()&&NET.role!=='host')||G.winner!==null) return;
-  const wait=(ui.waitUntil||0)-performance.now();
-  if(wait>0){timer=setTimeout(schedule,wait);return;}
-  const mult=ui.botSpeed===3?0.22:ui.botSpeed===2?0.5:1;
-  const delay=(G.phase==='setup'?140:G.phase==='attack'?(ui.last&&ui.last.bot&&gfx.otherDice?1400:560):300)*mult;
-  timer=setTimeout(()=>{
-    timer=null; const prev=G.turn, before=G.phase==='attack'?JSON.parse(JSON.stringify(G)):null, a=botStep();
+function botMove(pre){
+  if(!G||!cur().bot||G.winner!==null) return;
+  const prev=G.turn, before=G.phase==='attack'?JSON.parse(JSON.stringify(G)):null, a=botStep(pre);
     if(a&&a.type==='attack'){
       ui.sel=a.a; ui.target=a.b; netBotUi(a.a,a.b,3);
       a.r.k=ui.botSpeed===3?.3:ui.botSpeed===2?.45:.6;
@@ -1882,6 +1884,24 @@ function schedule(){
     }
     if(G.turn!==prev||G.winner!==null) afterTurnChange(prev,null);
     else{commit();schedule();}
+}
+function schedule(){
+  clearTimeout(timer); timer=null;
+  if(ui.rollAnim||ui.await||!G||!cur().bot||$('game').hidden||(netOn()&&NET.role!=='host')||G.winner!==null) return;
+  const wait=(ui.waitUntil||0)-performance.now();
+  if(wait>0){timer=setTimeout(schedule,wait);return;}
+  const mult=ui.botSpeed===3?0.22:ui.botSpeed===2?0.5:1;
+  const delay=(G.phase==='setup'?140:G.phase==='attack'?(ui.last&&ui.last.bot&&gfx.otherDice?1400:560):300)*mult;
+  timer=setTimeout(()=>{
+    timer=null;
+    // online: se il bot attacca un amico, prima gli chiede con quanti dadi difendersi
+    const x=netOn()&&G.phase==='attack'&&!G.pending?botPickAttack():null;
+    if(x&&needsDefender(x.b)){
+      ui.sel=x.a; ui.target=x.b; ui.last=null; netBotUi(x.a,x.b,maxAtk(x.a));
+      askDefense(x.a,x.b,maxAtk(x.a),false,nd=>botMove({...x,nd}));
+      return;
+    }
+    botMove(x);
   },Math.max(40,delay));
 }
 
@@ -2196,7 +2216,8 @@ function miniLine(s){
   s.prepend(d);
 }
 function decorateSheet(){
-  const s=$('sheet'), head=!s.hidden&&/atk-sheet|xfer-sheet/.test(s.className)&&s.querySelector('.sheet-head'), other=!!head&&!ownTurn();
+  const s=$('sheet'), head=!s.hidden&&/atk-sheet|xfer-sheet/.test(s.className)&&s.querySelector('.sheet-head');
+  const defending=netOn()&&ui.last&&ui.last.defSeat===NET.seat&&ui.last.seq===G.lastRes?.seq, other=!!head&&!ownTurn()&&!defending;
   s.classList.toggle('mini',other&&!gfx.otherDice);
   s.querySelector('.mini-line')?.remove();
   head&&head.querySelector('.sheet-head .mini-btn, .mini-btn')?.remove();
@@ -2208,6 +2229,7 @@ function decorateSheet(){
 }
 function renderSheet(act){
   const s=$('sheet'); s.className=''; let h='';
+  if(netOn()&&NET.ask&&NET.ask.from===G.turn&&G.winner===null){renderAsk(s,NET.ask);return;}
   if(ui.rollAnim&&ui.last){
     s.className='atk-sheet'; s.hidden=false;
     if(s.dataset.roll===String(ui.rollTok)&&s.querySelector('.cube-wrap')) return;
@@ -2235,7 +2257,7 @@ function renderSheet(act){
     }
   }else if(act&&G.phase==='attack'&&ui.sel&&ui.target&&G.owner[ui.target]!==G.turn){
     s.className='atk-sheet';
-    const a=ui.sel, b=ui.target, ma=maxAtk(a), md=maxDef(b), dp=G.players[G.owner[b]], manual=G.manualDef&&!dp.bot;
+    const a=ui.sel, b=ui.target, ma=maxAtk(a), md=maxDef(b), dp=G.players[G.owner[b]], manual=G.manualDef&&!dp.bot&&!netOn();
     if(ui.atkN===undefined||ui.atkN>ma) ui.atkN=Math.max(1,ma);
     const dn=manual&&ui.defN?Math.min(ui.defN,md):md;
     h=`<div class="sheet-head"><h3 class="sheet-title">${ico('swords')} Tavolo d'Attacco</h3><button class="icon-only ghost" data-a="closesheet" aria-label="Chiudi">${ico('close')}</button></div>
@@ -2336,33 +2358,95 @@ function downloadWebApp(){
 }
 
 function doRoll(){
-  if(!ui.sel||!ui.target||ui.rolling) return;
-  const before=JSON.parse(JSON.stringify(G));
-  const r=attack(ui.sel,ui.target,ui.atkN,ui.defN||3); if(!r) return;
-  startRoll(r,before);
-  commit();
+  if(!ui.sel||!ui.target||ui.rolling||ui.await) return;
+  const a=ui.sel, b=ui.target, n=Math.min(ui.atkN||3,maxAtk(a));
+  const go=nd=>{
+    const before=JSON.parse(JSON.stringify(G));
+    const r=attack(a,b,n,nd); if(!r) return;
+    startRoll(r,before); commit();
+  };
+  if(needsDefender(b)){ui.last=null; askDefense(a,b,n,false,go);}
+  else go(netOn()?3:ui.defN||3);
 }
 function doBlitz(){
-  if(!ui.sel||!ui.target||ui.rolling) return;
-  const before=JSON.parse(JSON.stringify(G));
-  let last=null, la=0, ld=0, rounds=0;
-  while(canAttack(ui.sel,ui.target)&&!G.pending){
-    const r=attack(ui.sel,ui.target,maxAtk(ui.sel),3); if(!r) break;
-    last=r; la+=r.la; ld+=r.ld; rounds++;
-  }
-  if(!last) return;
-  last.blitz={rounds,la,ld};
-  log(`Assalto continuo su ${T[last.to].name}: ${rounds} lanci, attacco -${la}, difesa -${ld}.`);
-  startRoll(last,before);
-  commit();
+  if(!ui.sel||!ui.target||ui.rolling||ui.await) return;
+  const a=ui.sel, b=ui.target;
+  const go=nd=>{
+    const before=JSON.parse(JSON.stringify(G));
+    let last=null, la=0, ld=0, rounds=0;
+    while(canAttack(a,b)&&!G.pending){
+      const r=attack(a,b,maxAtk(a),nd); if(!r) break;
+      last=r; la+=r.la; ld+=r.ld; rounds++;
+    }
+    if(!last) return;
+    last.blitz={rounds,la,ld};
+    log(`Assalto continuo su ${T[b].name}: ${rounds} lanci, attacco -${la}, difesa -${ld}.`);
+    startRoll(last,before); commit();
+  };
+  if(needsDefender(b)){ui.last=null; askDefense(a,b,maxAtk(a),true,go);}
+  else go(3);
 }
+/* ---- online: la difesa la sceglie e la lancia chi viene attaccato ---- */
+const DEF_SECS=12;
+function needsDefender(b){
+  if(!netOn()||!NET.started) return false;
+  const seat=G.owner[b], p=G.players[seat];
+  if(seat===G.turn||p.bot||p.neutral) return false;
+  return NET.role!=='host'||seat===NET.seat||NET.conns.some(c=>c.open&&c.peer===p.peer);
+}
+function netOut(m,skip){
+  if(NET.role==='host') NET.conns.forEach(c=>{if(c.open&&c.peer!==skip)c.send(m);});
+  else if(NET.host&&NET.host.open) NET.host.send(m);
+}
+function clearAsk(){ NET.ask=null; clearInterval(NET.askTick); }
+function showAsk(q){
+  if(!G||!T[q.a]||!T[q.b]||!G.players[q.def]) return;
+  clearAsk(); NET.ask={...q,until:Date.now()+DEF_SECS*1000,sent:false};
+  NET.askTick=setInterval(()=>{
+    if(!NET.ask) return clearAsk();
+    const left=Math.ceil((NET.ask.until-Date.now())/1000), el=document.querySelector('.def-count');
+    if(el) el.textContent=Math.max(0,left);
+    if(left<-3){clearAsk();render();}
+  },500);
+  if(NET.seat===q.def){ui.last=null; SFX.turn(); if(navigator.vibrate) navigator.vibrate(200);}
+  render();
+}
+function askDefense(a,b,atkN,blitz,done){
+  const q={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),from:G.turn,a,b,atkN,blitz,def:G.owner[b]};
+  ui.await={id:q.id,done,t:setTimeout(()=>defenseChosen(q.id,3),DEF_SECS*1000+1500)};
+  netOut({t:'ask',ask:q});
+  showAsk(q);
+}
+function defenseChosen(id,n){
+  const w=ui.await; if(!w||w.id!==id) return false;
+  clearTimeout(w.t); ui.await=null; clearAsk();
+  w.done(Math.max(1,Math.min(3,Number(n)|0||3)));
+  return true;
+}
+function pickDefense(n){
+  const q=NET.ask; if(!q||q.sent||NET.seat!==q.def) return;
+  q.sent=true;
+  if(defenseChosen(q.id,n)) return;   // il bot gira su questo stesso dispositivo
+  netOut({t:'def',id:q.id,n}); render();
+}
+function renderAsk(s,q){
+  const me=NET.seat===q.def, max=Math.min(3,G.armies[q.b]);
+  const left=Math.max(0,Math.ceil((q.until-Date.now())/1000)), who=G.players[q.def].name;
+  const line=`<p class="def-line"><b>${esc(T[q.a].name)} ${G.armies[q.a]}</b> ${ico('swords')} <b>${esc(T[q.b].name)} ${G.armies[q.b]}</b><br>${esc(G.players[q.from].name)} attacca con ${q.atkN} ${q.atkN===1?'dado':'dadi'}${q.blitz?' (assalto continuo)':''}</p>`;
+  let h=`<div class="sheet-head"><h3 class="sheet-title">${ico('dice')} ${me?'Ti attaccano!':'In attesa di '+esc(who)}</h3><span class="def-count">${left}</span></div>${line}`;
+  if(me&&!q.sent) h+=`<p class="tiny def-hint">Con quanti dadi ti difendi? Tocca per lanciare.</p><div class="btns def-btns">${[1,2,3].map(n=>`<button type="button" data-def="${n}" ${n>max?'disabled':''}>${n} ${n===1?'dado':'dadi'}</button>`).join('')}</div>`;
+  else h+=`<p class="tiny def-hint">${me?'Difesa lanciata…':'sta scegliendo i dadi della difesa…'}</p>`;
+  s.className='def-sheet'; s.hidden=false; delete s.dataset.roll; s.innerHTML=h;
+  s.querySelectorAll('[data-def]').forEach(b=>b.onclick=e=>{e.stopPropagation();pickDefense(+b.dataset.def);});
+}
+
 /* avvia l'animazione; finché gira, numeri e mappa restano quelli di prima */
 function startRoll(r,before){
   ui.rolling=true; ui.last=r; ui.xferN=null;
   if(netOn()) NET.seenSeq=r.seq;
   const tk=ui.rollTok=(ui.rollTok||0)+1, live=()=>ui.rollTok===tk;
   const k=r.k||1, n=Math.max(r.pairs.length,(r.A||[]).length,(r.D||[]).length);
-  const show=ownTurn()||gfx.otherDice;
+  const show=ownTurn()||(netOn()&&r.defSeat===NET.seat)||gfx.otherDice;
   const effects=()=>{
     if(r.bot&&G.winner!==null) SFX.victory();
     const la=r.blitz?r.blitz.la:r.la, ld=r.blitz?r.blitz.ld:r.ld;
@@ -2412,7 +2496,7 @@ function onAction(a){
   if(k==='closewin'){ui.closedWin=true;return render();}
   if(k==='uncover'){ui.cover=false;SFX.turn();render();const m=owned(G.turn).sort((x,y)=>threat(y)-threat(x))[0];if(m)flyTo(ANCHOR[m][0],ANCHOR[m][1],cam.k,460);return;}
   if(k==='card'){const i=+v;ui.cards=ui.cards.includes(i)?ui.cards.filter(x=>x!==i):[...ui.cards,i].slice(-3);return renderDrawer();}
-  if(!interactive()||ui.rollAnim) return;
+  if(!interactive()||ui.rollAnim||ui.await) return;
   const prev=G.turn;
   if(k==='step') ui.step=+v;
   else if(k==='undo'){const u=undoPlace();if(u)spawnFloat(u[0],'-'+u[1],'#f5da94');}
@@ -2532,7 +2616,7 @@ function showMenu(animShuf=false){
             ${sw('classicMove',setup.classicMove,'Spostamento solo tra confinanti','Regola classica ufficiale RisiKo! italiano')}
             ${sw('bonusTerr',setup.bonusOnTerritory,'Bonus +2 carta sul territorio','Piazza subito le 2 armate extra sul territorio della carta')}
             ${sw('min3',setup.min3Reinf,'Minimo 3 armate di rinforzo','Disattiva per usare la formula storica floor(territori/3)')}
-            ${sw('mdef',setup.manualDef,'Difensore sceglie i dadi','Altrimenti difesa automatica massima fino a 3 dadi')}
+            ${sw('mdef',setup.manualDef,'Difensore sceglie i dadi','Sullo stesso dispositivo. Online sceglie sempre dal proprio telefono')}
             ${sw('priv',setup.usePrivacy,'Schermata privacy tra turni','Nasconde obiettivo e carte nel passaggio del telefono')}
             ${sw('shufOrd',setup.shuffleOrder,'Sorteggia ordine di gioco','Mescola l’ordine dei turni all’avvio')}
             ${sw('snd',setup.sound,'Effetti sonori','Audio procedurale offline via Web Audio API')}
@@ -2674,6 +2758,16 @@ function netHostData(conn,m){
     NET.conns.forEach(c=>{if(c.open&&c.peer!==conn.peer)c.send(m);});
     if(!$('game').hidden) render();
   }
+  else if(m.t==='ask'){
+    const q=m.ask;
+    if(!G||!q||G.players[G.turn].peer!==conn.peer||q.from!==G.turn) return;
+    showAsk(q); netOut({t:'ask',ask:q},conn.peer);
+  }
+  else if(m.t==='def'){
+    const q=NET.ask;
+    if(!G||!q||m.id!==q.id||G.players[q.def]?.peer!==conn.peer) return;
+    if(!defenseChosen(m.id,m.n)) netOut({t:'def',id:m.id,n:m.n},conn.peer);
+  }
   else if(m.t==='pref'){(NET.watch||(NET.watch={}))[conn.peer]=!!m.watch;}
   else if(m.t==='react'){
     const seat=G?G.players.findIndex(p=>p.peer===conn.peer):-1, k=Number(m.k)|0;
@@ -2808,6 +2902,8 @@ function netClientData(m){
   }
   else if(m.t==='state') netReceive(m.G);
   else if(m.t==='ui') applyUi(m);
+  else if(m.t==='ask') showAsk(m.ask);
+  else if(m.t==='def') defenseChosen(m.id,m.n);
   else if(m.t==='react') showReaction(Number(m.seat)|0,Number(m.k)|0);
 }
 function netClaim(i){
@@ -2938,6 +3034,7 @@ function netReceive(g){
   if(lr&&lr.seq){
     const known=NET.seenSeq??(before&&before.lastRes?before.lastRes.seq:0);   // vale anche per il primo lancio
     NET.seenSeq=lr.seq;
+    if(lr.seq!==known) clearAsk();
     if(lr.seq!==known&&before) startRoll(lr,before);
   }
   if(!$('game').hidden) render();
